@@ -33,7 +33,7 @@ def main() -> None:
 
     from backend.app.ml.config import ModelCardError
     from backend.app.ml.loader import ModelUnavailableError, _verify
-    from backend.app.ml.runtime import LiteRTPredictor
+    from backend.app.ml.runtime import build_predictor
     from backend.app.ml.service import run_analysis
     from backend.app.ml.settings import MLSettings
     from backend.ml_tools import parity
@@ -50,7 +50,7 @@ def main() -> None:
         sys.exit(1)
     report["card"] = {"model_version": card.model_version, "is_demo": card.is_demo}
 
-    predictor = LiteRTPredictor(args.model_dir, card)
+    predictor = build_predictor(args.model_dir, card)
     settings = MLSettings()
     for name, image in parity.synthetic_set()[:4]:
         outcome = run_analysis(image, predictor, settings)

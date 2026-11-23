@@ -5,7 +5,6 @@ import json
 
 import pytest
 
-from backend.app.ml import loader
 from backend.app.ml.loader import ModelUnavailableError, ensure_model_files
 from backend.app.ml.settings import MLSettings
 
@@ -15,8 +14,8 @@ GOOD = {"model.tflite": b"modelo-falso", "head.npz": b"pesos-falsos"}
 def card(files: dict[str, bytes] | None = None, listed: dict | None = None) -> bytes:
     files = GOOD if files is None else files
     data = {
-        "model_version": "fake",
-        "preprocessing_version": 1,
+        "model_version": "demo-1",
+        "preprocessing_version": 2,
         "classes": ["normal", "benigno", "maligno"],
         "input_size": [224, 224],
         "preprocessing": "raw_0_255",
@@ -151,4 +150,26 @@ def test_prefijo_invalido(tmp_path, bucket):
 
 
 def test_nombres_fijos():
-    assert loader.REQUIRED_FILES == ("model.tflite", "head.npz")
+    from backend.app.ml.config import RUNTIME_FILES
+
+    assert RUNTIME_FILES == {"litert": ("model.tflite", "head.npz"), "onnx": ("model.onnx",)}
+
+
+def test_otro_modelo_en_disco_se_reemplaza_por_el_configurado(tmp_path, bucket):
+    """Tras cambiar MODEL_PREFIX, el modelo anterior que quedó en disco no se usa."""
+    write_local(tmp_path / "model")
+    fake = bucket(FakeBucket(remote()))
+    other = MLSettings(model_dir=str(tmp_path / "model"), model_prefix="demo-2")
+    # En el bucket falso no hay "demo-2": la descarga falla (el lifespan lo deja "unavailable")
+    with pytest.raises((ModelUnavailableError, KeyError)):
+        ensure_model_files(other)
+    assert fake.requested  # intentó descargar el configurado en lugar de usar el de disco
+
+
+def test_ficha_ilegible_es_modelo_no_disponible(tmp_path):
+    (tmp_path / "model").mkdir()
+    (tmp_path / "model" / "model_card.json").write_text("{no es json", encoding="utf-8")
+    from backend.app.ml.loader import _verify
+
+    with pytest.raises(ModelUnavailableError):
+        _verify(tmp_path / "model")

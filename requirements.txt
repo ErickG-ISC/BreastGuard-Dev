@@ -30,3 +30,7 @@ pylibjpeg-rle==2.2.0
 # modificarla); fonttools (MIT) es su dependencia. Fuente DejaVu Sans en backend/app/content/fonts
 fpdf2==2.9.0
 fonttools==4.68.0
+# Modelo BUSI de Onco AI en ONNX (ADR 0017): onnxruntime (MIT) y OpenCV (Apache 2.0) para el
+# preprocesamiento exacto del origen (INTER_AREA, RGB2GRAY). cv2 se importa de forma diferida
+onnxruntime==1.31.1
+opencv-python-headless==4.14.0.94

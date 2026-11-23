@@ -72,7 +72,7 @@ def test_ficha_rica_publica_solo_la_lista_blanca(client):
         {
             **DEMO_CARD,
             "is_demo": False,
-            "preprocessing_version": 1,
+            "preprocessing_version": 2,
             "files": {"model.tflite": "a" * 64, "head.npz": "b" * 64},
             "training": {"dataset": "BUSI", "images": 780},
             "metrics": {"auc": 0.9, "confusion_matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]},

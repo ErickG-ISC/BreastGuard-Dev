@@ -41,7 +41,8 @@ class Predictor(Protocol):
 
 
 def to_model_input(image: Image.Image, card: ModelCard) -> np.ndarray:
-    """Imagen PIL -> tensor (1, H, W, C) float32 según la ficha (ver ml/preprocess.py)."""
+    """Imagen PIL -> tensor float32 según la ficha (ver ml/preprocess.py): NHWC para LiteRT,
+    NCHW para el ONNX con `gray3_area_imagenet`."""
     return to_tensor(image, card.input_size, card.color_mode, card.preprocessing)
 
 
@@ -86,6 +87,93 @@ class LiteRTPredictor:
 
     def class_weights(self, class_name: str) -> np.ndarray:
         return self._kernel[:, self.card.classes.index(class_name)]
+
+
+class ModelContractError(ValueError):
+    """El archivo del modelo no coincide con su ficha (clases, salidas o formas): no se carga."""
+
+
+ONNX_OUTPUTS = ("class_logits", "class_cams")
+
+
+class OnnxPredictor:
+    """Modelo ONNX (ADR 0017): logits (N, C) y mapas de activación de clase (N, C, h, w).
+
+    - Sesión ÚNICA (se crea en el lifespan), solo CPU, un hilo y sin el arena de memoria de
+      onnxruntime (en 512 MB pesa más la memoria retenida que la velocidad).
+    - Las clases se comparan POR NOMBRE con los metadatos del ONNX: si el archivo trae otro orden
+      u otras clases que la ficha, no se carga (falla cerrado).
+    - Las probabilidades salen de softmax(logits / T) (sin calibración, T = 1).
+    - El mapa de calor reutiliza `heatmap.class_activation_map`: los "features" son los mapas de
+      clase (h, w, C) y los pesos de cada clase, un vector one-hot. CAM = ReLU + normalización,
+      que es exactamente el Grad-CAM del modelo de origen.
+    """
+
+    def __init__(self, model_dir: Path, card: ModelCard) -> None:
+        import onnxruntime as ort
+
+        self.card = card
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 1
+        options.inter_op_num_threads = 1
+        options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        options.enable_cpu_mem_arena = False
+        options.log_severity_level = 3
+        self._session = ort.InferenceSession(
+            str(model_dir / "model.onnx"), sess_options=options, providers=["CPUExecutionProvider"]
+        )
+        self._check_contract()
+        self._lock = threading.Lock()
+        self._onehot = np.eye(len(card.classes), dtype=np.float32)
+
+    def _check_contract(self) -> None:
+        meta = self._session.get_modelmeta().custom_metadata_map
+        classes = tuple(c.strip().lower() for c in meta.get("classes", "").split(",") if c.strip())
+        if classes != self.card.source_classes:
+            raise ModelContractError("Las clases del modelo no coinciden con la ficha")
+        if meta.get("model_version") != self.card.model_version:
+            raise ModelContractError("La versión del modelo no coincide con la ficha")
+        if meta.get("preprocessing") != self.card.preprocessing:
+            raise ModelContractError("El preprocesamiento del modelo no coincide con la ficha")
+        outputs = {o.name: o.shape for o in self._session.get_outputs()}
+        if set(outputs) != set(ONNX_OUTPUTS):
+            raise ModelContractError(f"El modelo debe tener las salidas {ONNX_OUTPUTS}")
+        n = len(self.card.classes)
+        logits_shape, cams_shape = outputs["class_logits"], outputs["class_cams"]
+        if (
+            len(logits_shape) != 2
+            or logits_shape[1] != n
+            or len(cams_shape) != 4
+            or cams_shape[1] != n
+        ):
+            raise ModelContractError("Las salidas del modelo no tienen la forma esperada")
+        [model_input] = self._session.get_inputs()
+        height, width = self.card.input_size
+        if list(model_input.shape[1:]) != [3, height, width]:
+            raise ModelContractError("La entrada del modelo no coincide con la ficha")
+        self._input_name = model_input.name
+
+    def predict(self, image: Image.Image) -> Prediction:
+        tensor = to_model_input(image, self.card)
+        with self._lock:
+            logits, cams = self._session.run(list(ONNX_OUTPUTS), {self._input_name: tensor})
+        probs = self.card.calibration.apply_logits(logits[0])
+        return Prediction(
+            probabilities={
+                name: float(p) for name, p in zip(self.card.classes, probs, strict=True)
+            },
+            features=np.ascontiguousarray(cams[0].transpose(1, 2, 0), dtype=np.float32),
+        )
+
+    def class_weights(self, class_name: str) -> np.ndarray:
+        return self._onehot[self.card.classes.index(class_name)]
+
+
+def build_predictor(model_dir: Path, card: ModelCard) -> Predictor:
+    """El motor lo decide la ficha: cambiar de modelo no toca rutas, esquemas ni pantallas."""
+    if card.runtime == "onnx":
+        return OnnxPredictor(model_dir, card)
+    return LiteRTPredictor(model_dir, card)
 
 
 class FakePredictor:
