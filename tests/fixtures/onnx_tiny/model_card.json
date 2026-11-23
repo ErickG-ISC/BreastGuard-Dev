@@ -1,0 +1,22 @@
+{
+  "model_version": "tiny-onnx-1",
+  "is_demo": true,
+  "runtime": "onnx",
+  "output": "logits",
+  "classes": [
+    "benign",
+    "malignant",
+    "normal"
+  ],
+  "input_size": [
+    224,
+    224
+  ],
+  "color_mode": "grayscale",
+  "preprocessing": "gray3_area_imagenet",
+  "preprocessing_version": 2,
+  "files": {
+    "model.onnx": "6c2ef14532b1b986d1c71eff7e33e9060796367539624b723cbbbef4acacbd25"
+  },
+  "description": "ONNX diminuto de PRUEBAS: sin pesos, no aprendi\u00f3 nada."
+}
