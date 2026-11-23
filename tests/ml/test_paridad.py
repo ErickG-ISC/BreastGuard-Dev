@@ -58,19 +58,23 @@ def test_preprocesamiento_identico_a_la_huella(path):
 
 
 @pytest.mark.slow
-def test_litert_reproduce_la_huella():
+def test_el_modelo_reproduce_la_huella():
+    """LiteRT (demo) u ONNX (BUSI): el motor lo decide la ficha del modelo exportado."""
     model_dir = os.environ.get("BREASTGUARD_TEST_MODEL_DIR")
     if not model_dir or not (Path(model_dir) / "model_card.json").exists():
         pytest.skip("Sin modelo exportado (BREASTGUARD_TEST_MODEL_DIR)")
-    from backend.app.ml.runtime import LiteRTPredictor
+    from backend.app.ml.runtime import build_predictor
 
     card = ModelCard.load(Path(model_dir) / "model_card.json")
     path = FIXTURES / f"parity_{card.model_version}.json"
     if not path.exists():
         pytest.skip(f"Sin huella para {card.model_version}")
     fp = json.loads(path.read_text(encoding="utf-8"))
-    predictor = LiteRTPredictor(Path(model_dir), card)
-    expected = {row["name"]: row["litert_probabilities"] for row in fp["images"]}
+    predictor = build_predictor(Path(model_dir), card)
+    expected = {
+        row["name"]: row.get("probabilities", row.get("litert_probabilities"))
+        for row in fp["images"]
+    }
     for name, image in synthetic_set():
         probs = predictor.predict(image).probabilities
         got = np.array([probs[c] for c in card.classes])
