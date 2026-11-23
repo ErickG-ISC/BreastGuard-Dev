@@ -25,14 +25,14 @@ React 19 + MUI (PWA, Vercel) ──HTTPS + JWT──► FastAPI (Render, 512 MB)
                                                  │         control  (identidad, administración)
                                                  │         clinical (datos clínicos, RLS FORZADO)
                                                  ├─ Supabase Storage (bucket privado, URLs firmadas)
-                                                 └─ Modelo LiteRT (cargado una vez; sin TensorFlow)
+                                                 └─ Modelo ONNX BUSI (onnxruntime, cargado una vez; sin PyTorch)
 ```
 - **Multitenencia con RLS forzado** (ADR 0002 y 0003):
   - cada transacción fija `app.tenant_id`, `app.user_id` y `app.role` a partir del JWT verificado;
   - sin contexto se ven 0 filas;
   - la médica solo ve sus pacientes y las administradoras nada clínico (ADR 0009).
 - **Auditoría** de todo acceso a datos de pacientes en la misma transacción (CU-13).
-- **Modelo:** LiteRT con ficha versionada, calibración y paridad verificada contra Keras (ADR 0006, 0013 y 0014).
+- **Modelo:** EfficientNet-B0 de Onco AI entrenado con BUSI, convertido a ONNX con equivalencia verificada; ficha versionada y cambio de modelo por configuración (ADR 0014 y 0017; `docs/modelo-integracion.md`).
 
 Más detalle en [docs/arquitectura-multitenencia.md](docs/arquitectura-multitenencia.md) y en los
 [ADR](docs/adr/README.md). Guía para trabajar en el repo: [CLAUDE.md](CLAUDE.md).
@@ -96,7 +96,7 @@ Demo: [docs/demo.md](docs/demo.md). Si el modelo nuevo no cabe en Render:
 [docs/migracion-hosting.md](docs/migracion-hosting.md).
 
 ## Limitaciones
-Modelo de demostración sin entrenar, mastografía solo como prototipo, HL7 simulado, plan gratuito
+Modelo de Onco AI con métricas no verificadas y confianza sin calibrar, mastografía solo como prototipo, HL7 simulado, plan gratuito
 que se duerme y otras: [docs/limitaciones-conocidas.md](docs/limitaciones-conocidas.md).
 
 Solo datos **públicos o sintéticos**: nunca imágenes ni datos de pacientes reales.

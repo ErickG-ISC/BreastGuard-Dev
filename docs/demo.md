@@ -52,8 +52,16 @@ CLAUDE.md. Todo con **datos sintéticos**: ninguna imagen ni dato de pacientes r
   - paciente demo (B2C);
   - doctora de la clínica Norte;
   - administradora de plataforma.
-- [ ] **Una ecografía sintética** a mano (las de las pruebas o una pública del dataset BUSI) y un
-  **DICOM sintético**, generado con `tests/dicom_helpers.make_dicom`.
+- [ ] **Dos o tres ecografías PÚBLICAS de BUSI** a mano, por ejemplo una benigna y una maligna
+  (no máscaras: sin `_mask` en el nombre), y un **DICOM sintético** generado con
+  `tests/dicom_helpers.make_dicom`.
+  - **Por qué BUSI:** con el modelo real (`busi_efficientnet_b0_v1`, ADR 0017), una ecografía
+    sintética de ruido da una confianza baja y el resultado sale "no concluyente".
+  - **De dónde:** BUSI (Al-Dhabyani W., Gomaa M., Khaled H., Fahmy A. *Dataset of breast ultrasound
+    images*. Data in Brief 28, 2020, 104863). Se descarga de la fuente pública y se guarda en
+    `ml/datos/busi/`, que no se versiona.
+  - **Cuidado al presentar:** el modelo pudo haber visto esas imágenes al entrenarse, así que un
+    acierto con ellas no demuestra nada.
 
 ## Guion (≈ 15 min)
 
@@ -69,7 +77,9 @@ CLAUDE.md. Todo con **datos sintéticos**: ninguna imagen ni dato de pacientes r
 | — | resto | — | Preguntas. |
 
 Frases clave:
-- "El modelo es de demostración; las métricas reales llegan con el modelo entrenado."
+- "El modelo es un EfficientNet-B0 entrenado con BUSI por Onco AI y convertido por nosotros a ONNX, con
+  equivalencia verificada. Sus métricas son las del origen, **no verificadas por el equipo**, y la
+  confianza no está calibrada (ver "Acerca del modelo")."
 - "Nunca guardamos el DICOM original ni datos personales del estudio."
 - "La copia que importa la doctora es de su institución; el código sirve una sola vez."
 
