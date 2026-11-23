@@ -25,10 +25,14 @@ const TRAINING = {
   split: 'División',
   split_by_patient: 'División por paciente (sin fuga entre conjuntos)',
   trained_on: 'Fecha de entrenamiento',
+  classes_order: 'Orden de clases del modelo',
+  input: 'Entrada',
   architecture: 'Arquitectura',
 };
+const SOURCE = { origin: 'Origen', license: 'Licencia', dataset: 'Datos' };
 const METRIC = {
   accuracy: 'Exactitud',
+  recall_malignant: 'Sensibilidad en maligno',
   balanced_accuracy: 'Exactitud balanceada',
   auc: 'AUC',
   ece_before: 'Error de calibración (ECE) antes de calibrar',
@@ -114,9 +118,21 @@ function ConfusionMatrix({ matrix, classes }) {
 }
 
 function Metrics({ metrics, classes }) {
-  const { confusion_matrix: matrix, per_class: perClass, test_set: testSet, ...overall } = metrics;
+  const {
+    confusion_matrix: matrix,
+    per_class: perClass,
+    test_set: testSet,
+    reported_by: reportedBy,
+    verified_by_team: verified,
+    notes,
+    ...overall
+  } = metrics;
   return (
     <Section title="Métricas en el conjunto de prueba">
+      {/* Nada se presenta como verificado si el equipo no lo midió (ADR 0017) */}
+      {!verified && <Alert severity="warning">No verificado por el equipo de BreastGuard.</Alert>}
+      {reportedBy && <Typography variant="body2">Reportadas por: {reportedBy}</Typography>}
+      {notes && <Typography variant="body2">{notes}</Typography>}
       {testSet && <Typography variant="body2">Conjunto de prueba: {testSet}</Typography>}
       {Object.keys(overall).length > 0 && <KeyValues data={overall} map={METRIC} />}
       {perClass &&
@@ -171,12 +187,22 @@ export default function AboutModel() {
                   {card.intended_use && (
                     <Typography variant="body2">Uso previsto: {card.intended_use}</Typography>
                   )}
+                  {card.trained_at && (
+                    <Typography variant="body2">
+                      Fecha de entrenamiento: {card.trained_at.slice(0, 10)}
+                    </Typography>
+                  )}
                   <Typography variant="body2">
                     {card.calibrated
                       ? `Confianza calibrada (escalado por temperatura, T = ${card.calibration.temperature}).`
                       : 'La confianza que se muestra es la salida directa del modelo, sin calibrar.'}
                   </Typography>
                 </Section>
+                {card.source && (
+                  <Section title="Origen">
+                    <KeyValues data={card.source} map={SOURCE} />
+                  </Section>
+                )}
                 {card.training && (
                   <Section title="Datos de entrenamiento">
                     <KeyValues data={card.training} map={TRAINING} />
