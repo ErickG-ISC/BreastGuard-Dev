@@ -48,10 +48,12 @@ def synthetic_sets() -> dict[str, list[tuple[str, np.ndarray]]]:
 
     ultrasound = [(name, np.asarray(img)) for name, img in synthetic_set()]
     mammography = []
-    for rows, cols, syntax in ((600, 480, None), (1024, 832, RLELossless), (800, 640, JPEG2000Lossless)):
+    variants = ((600, 480, None), (1024, 832, RLELossless), (800, 640, JPEG2000Lossless))
+    for rows, cols, syntax in variants:
         extra = {"transfer_syntax": syntax} if syntax else {}
         derived = derive_image(make_dicom(rows=rows, cols=cols, **extra))
-        mammography.append((f"dicom_{rows}x{cols}", np.asarray(Image.open(io.BytesIO(derived.png)))))
+        pixels = np.asarray(Image.open(io.BytesIO(derived.png)))
+        mammography.append((f"dicom_{rows}x{cols}", pixels))
     return {"ecografia_sintetica": ultrasound, "mastografia_sintetica": mammography}
 
 
@@ -60,12 +62,8 @@ def busi_set(root: Path) -> dict[str, list[tuple[str, np.ndarray]]]:
 
     out = {}
     for cls in ("benign", "malignant", "normal"):
-        files = sorted(
-            p for p in (root / cls).glob("*.png") if "_mask" not in p.stem.lower()
-        )
-        out[f"busi_{cls}"] = [
-            (p.name, cv2.imread(str(p), cv2.IMREAD_GRAYSCALE)) for p in files
-        ]
+        files = sorted(p for p in (root / cls).glob("*.png") if "_mask" not in p.stem.lower())
+        out[f"busi_{cls}"] = [(p.name, cv2.imread(str(p), cv2.IMREAD_GRAYSCALE)) for p in files]
     return out
 
 
