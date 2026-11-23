@@ -1,7 +1,8 @@
 # Entorno de CONVERSIÓN del modelo BUSI de Onco AI (ADR 0017). Nunca se instala en Render.
-# Versiones de torch/torchvision/cv2/numpy = las del paquete de origen (busi_standalone).
+# cv2 y numpy = las del paquete de origen (busi_standalone). torch/torchvision: 2.6/0.21 y NO las
+# del origen (2.4.1/0.19.1): torch <= 2.5.1 tiene un bypass de weights_only=True (CVE-2025-32434).
 # Uso (Docker, sin GPU):
-#   pip install --index-url https://download.pytorch.org/whl/cpu torch==2.4.1 torchvision==0.19.1
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchvision==0.21.0
 #   pip install -r ml/requirements-ml.txt
 opencv-python-headless==4.10.0.84
 numpy==1.26.4

@@ -13,7 +13,7 @@
 - Escribe la ficha (`model_card.json`) con el SHA-256 del .onnx.
 
 Entorno: Docker con ml/requirements-ml.txt (ver ADR 0017). También corre en Colab:
-    !pip install torch==2.4.1 torchvision==0.19.1 -r requirements-ml.txt
+    !pip install torch==2.6.0 torchvision==0.21.0 -r requirements-ml.txt
     !python export_busi_onnx.py --package /content/busi_standalone --out /content/out
 
 Uso: python ml/export_busi_onnx.py --package ml/candidato/busi_standalone --out ml/candidato/out
@@ -28,6 +28,9 @@ from pathlib import Path
 CLASSES = ("benign", "malignant", "normal")  # orden de salida del origen (config.CLASSES)
 MODEL_VERSION = "busi_efficientnet_b0_v1"
 CHECKPOINT = "model/busi_efficientnet_b0_v1.pt"
+# Huella del .pt recibido (2026-11-22). Se verifica ANTES de deserializar: un archivo distinto no
+# se carga. Con un checkpoint nuevo, actualízala tras inspeccionar su pickle con pickletools.
+CHECKPOINT_SHA256 = "1dc27e21d1d780ef2c148c1248cf9ebc9a0f3f9aa50d70be6c8113a6dfd4832a"
 OPSET = 17
 PREPROCESSING = "gray3_area_imagenet"
 
@@ -41,7 +44,13 @@ def load_network(package: Path):
     sys.path.insert(0, str(package))
     from busi_model import BUSIClassifier
 
-    payload = torch.load(package / CHECKPOINT, map_location="cpu", weights_only=True)
+    path = package / CHECKPOINT
+    if sha256(path) != CHECKPOINT_SHA256:
+        raise SystemExit("El checkpoint no es el esperado (SHA-256 distinto): no se carga")
+    # weights_only=True con torch >= 2.6 (en <= 2.5.1 existía un bypass, CVE-2025-32434)
+    if tuple(int(x) for x in torch.__version__.split("+")[0].split(".")[:2]) < (2, 6):
+        raise SystemExit("Se requiere torch >= 2.6 para cargar con weights_only=True de forma segura")
+    payload = torch.load(path, map_location="cpu", weights_only=True)
     net = BUSIClassifier(num_classes=3, pretrained=False)
     net.load_state_dict(payload["model_state_dict"], strict=True)
     net.eval()

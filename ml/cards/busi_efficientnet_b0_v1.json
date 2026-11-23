@@ -16,7 +16,7 @@
   "preprocessing": "gray3_area_imagenet",
   "preprocessing_version": 2,
   "files": {
-    "model.onnx": "e3925309f814c26ed0dcc2a8875e2b64141983884a0f26dd0d19a72aec35d4e7"
+    "model.onnx": "482153378259caf084877517f41f32f507a275286a5eca98600249897354f97e"
   },
   "description": "EfficientNet-B0 (torchvision) con cabeza de clasificación de 3 clases. Convertido de PyTorch a ONNX por el equipo de BreastGuard sin la cabeza de segmentación; equivalencia con el original verificada (ADR 0017).",
   "intended_use": "Apoyo en ecografía mamaria. Solo ecografía: no está validado para mastografías.",
