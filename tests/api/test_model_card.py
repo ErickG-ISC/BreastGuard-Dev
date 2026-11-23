@@ -86,3 +86,20 @@ def test_ficha_rica_publica_solo_la_lista_blanca(client):
     assert body["calibration"]["temperature"] == 1.3
     assert "files" not in body and "recommended_thresholds" not in body
     assert "a" * 64 not in str(body)
+
+
+def test_ficha_busi_publica_solo_la_lista_blanca(client):
+    """Con la ficha oficial del modelo BUSI (ADR 0017): sin huellas, motor ni umbrales."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "ml" / "cards" / "busi_efficientnet_b0_v1.json"
+    _serve(json.loads(path.read_text(encoding="utf-8")))
+    body = client.get(URL).json()
+    assert body["model_version"] == "busi_efficientnet_b0_v1" and body["is_demo"] is False
+    assert body["metrics"]["verified_by_team"] is False
+    assert "[confirmar autoría y licencia]" in body["source"]["origin"]
+    assert body["trained_at"].startswith("2026-05-11")
+    for hidden in ("files", "runtime", "source_classes", "recommended_thresholds", "output"):
+        assert hidden not in body
+    assert "sha" not in json.dumps(body).lower()

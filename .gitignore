@@ -245,3 +245,12 @@ ml/datos/
 # ml/make_tiny_onnx.py y pesa unos KB)
 !tests/fixtures/onnx_tiny/
 !tests/fixtures/onnx_tiny/model.onnx
+# Otras rutas donde podría quedar un dataset (BUSI, BUS-BRA) o imágenes de evaluación
+BUSI/
+busi/
+Dataset_BUSI*/
+ml/data/
+ml/**/*.png
+ml/**/*.jpg
+ml/**/*.jpeg
+*.dcm

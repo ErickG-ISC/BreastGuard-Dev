@@ -173,3 +173,32 @@ def test_ficha_ilegible_es_modelo_no_disponible(tmp_path):
 
     with pytest.raises(ModelUnavailableError):
         _verify(tmp_path / "model")
+
+
+@pytest.mark.parametrize(
+    "listed",
+    [
+        {"model.tflite": "a" * 64},  # archivo de otro motor
+        {"../model.onnx": "a" * 64},  # ruta fuera de MODEL_DIR
+        {"model.onnx": "a" * 64, "extra.bin": "b" * 64},
+    ],
+)
+def test_ficha_onnx_con_archivos_fuera_de_la_lista_no_carga(tmp_path, listed):
+    from backend.app.ml.loader import _verify
+
+    directory = tmp_path / "model"
+    directory.mkdir()
+    data = {
+        "model_version": "demo-1",
+        "preprocessing_version": 2,
+        "runtime": "onnx",
+        "output": "logits",
+        "classes": ["benign", "malignant", "normal"],
+        "input_size": [224, 224],
+        "color_mode": "grayscale",
+        "preprocessing": "gray3_area_imagenet",
+        "files": listed,
+    }
+    (directory / "model_card.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ModelUnavailableError):
+        _verify(directory)
