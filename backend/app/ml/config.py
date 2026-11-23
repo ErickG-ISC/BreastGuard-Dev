@@ -14,8 +14,11 @@ from pathlib import Path
 
 import numpy as np
 
+from backend.app.ml.preprocess import GRAY3_AREA_IMAGENET, PREPROCESSING_VERSION
 from backend.app.ml.preprocess import MODES as PREPROCESSING_MODES
-from backend.app.ml.preprocess import PREPROCESSING_VERSION
+
+# Archivos que exige cada motor (nombres FIJOS: nunca vienen de la ficha; ver loader)
+RUNTIME_FILES = {"litert": ("model.tflite", "head.npz"), "onnx": ("model.onnx",)}
 
 # Nombres canónicos de la app. El modelo puede ser de 2 clases (benigno/maligno) o de 3
 # (normal/benigno/maligno); se aceptan los nombres en inglés de BUSI.
@@ -52,10 +55,17 @@ class Calibration:
         if self.temperature == 1.0:
             return probabilities
         logp = np.log(np.clip(np.asarray(probabilities, dtype=np.float64), 1e-12, 1.0))
-        logp = logp / self.temperature
-        logp -= logp.max()
-        scaled = np.exp(logp)
-        return scaled / scaled.sum()
+        return softmax(logp / self.temperature)
+
+    def apply_logits(self, logits: np.ndarray) -> np.ndarray:
+        """softmax(z/T) sobre los logits del modelo (T = 1 sin calibración)."""
+        return softmax(np.asarray(logits, dtype=np.float64) / self.temperature)
+
+
+def softmax(z: np.ndarray) -> np.ndarray:
+    z = z - z.max()
+    e = np.exp(z)
+    return e / e.sum()
 
 
 IDENTITY = Calibration("temperature", 1.0)
@@ -111,6 +121,14 @@ def _metrics(data, classes: tuple[str, ...]) -> dict | None:
     out: dict = {}
     for key, value in data.items():
         key = str(key)
+        if key == "verified_by_team":
+            if not isinstance(value, bool):
+                raise ModelCardError("metrics.verified_by_team debe ser true o false")
+            out[key] = value
+            continue
+        if key in ("reported_by", "notes"):
+            out[key] = _text(value, f"metrics.{key}")
+            continue
         if key == "confusion_matrix":
             n = len(classes)
             if (
@@ -159,6 +177,16 @@ def _training(data) -> dict | None:
     return out
 
 
+def _source(data) -> dict | None:
+    """Origen del modelo (ADR 0017): solo textos; lo no confirmado se escribe como tal."""
+    if data is None:
+        return None
+    if not isinstance(data, dict):
+        raise ModelCardError("source debe ser un objeto")
+    _keys(data, "source")
+    return {str(k): _text(v, f"source.{k}") for k, v in data.items()}
+
+
 def _thresholds(data) -> dict | None:
     if data is None:
         return None
@@ -187,6 +215,17 @@ class ModelCard:
     limitations: tuple[str, ...] = ()
     # Solo informativo: los umbrales vigentes están en MLSettings y nunca se toman de aquí
     recommended_thresholds: dict | None = None
+    # ADR 0017: motor de inferencia y tipo de salida (el modelo se cambia por configuración)
+    runtime: str = "litert"  # litert (.tflite + head.npz) | onnx (model.onnx)
+    output: str = "probabilities"  # probabilities | logits (el servidor aplica softmax)
+    # Nombres de clase TAL COMO los da el modelo, en su orden (se comparan con el ONNX por nombre)
+    source_classes: tuple[str, ...] = ()
+    source: dict | None = None
+    trained_at: str | None = None
+
+    @property
+    def required_files(self) -> tuple[str, ...]:
+        return RUNTIME_FILES[self.runtime]
 
     @classmethod
     def from_dict(cls, data: dict) -> "ModelCard":
@@ -216,8 +255,22 @@ class ModelCard:
         model_version = data.get("model_version")
         if not isinstance(model_version, str) or not MODEL_VERSION.match(model_version):
             raise ModelCardError("model_version inválida (letras, números, '.', '-', '_')")
+        runtime = data.get("runtime", "litert")
+        if runtime not in RUNTIME_FILES:
+            raise ModelCardError(f"runtime no soportado: {runtime!r}")
+        output = data.get("output", "probabilities")
+        if output not in ("probabilities", "logits"):
+            raise ModelCardError("output debe ser probabilities o logits")
+        # Cada preprocesamiento pertenece a un motor: NCHW (ONNX) o NHWC (Keras/LiteRT)
+        if (data["preprocessing"] == GRAY3_AREA_IMAGENET) != (runtime == "onnx"):
+            raise ModelCardError("El preprocesamiento no corresponde al runtime del modelo")
         height, width = data["input_size"]
         return cls(
+            runtime=runtime,
+            output=output,
+            source_classes=tuple(str(name).lower() for name in data["classes"]),
+            source=_source(data.get("source")),
+            trained_at=_optional_text(data.get("trained_at"), "trained_at"),
             model_version=model_version,
             is_demo=is_demo,
             classes=classes,
@@ -260,6 +313,8 @@ class ModelCard:
         optional = {
             "description": self.description,
             "intended_use": self.intended_use,
+            "source": self.source,
+            "trained_at": self.trained_at,
             "training": self.training,
             "metrics": self.metrics,
             "limitations": list(self.limitations) or None,

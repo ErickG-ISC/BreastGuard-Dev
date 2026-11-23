@@ -20,6 +20,8 @@ class ModelCardOut(BaseModel):
     calibration: CalibrationOut | None = None
     description: str | None = None
     intended_use: str | None = None
+    source: dict[str, str] | None = None
+    trained_at: str | None = None
     training: dict[str, str | float | bool] | None = None
     metrics: dict | None = None
     limitations: list[str] | None = None

@@ -172,3 +172,67 @@ class TestVistaPublica:
         # Los umbrales recomendados son solo para el equipo: no se publican ni se aplican
         assert "recommended_thresholds" not in view
         assert "files" not in view and "a" * 64 not in str(view)
+
+
+class TestFichaOnnx:
+    """Campos de ADR 0017: motor, salida, origen y métricas no verificadas."""
+
+    ONNX = {
+        **BASE,
+        "classes": ["benign", "malignant", "normal"],
+        "runtime": "onnx",
+        "output": "logits",
+        "preprocessing": "gray3_area_imagenet",
+        "color_mode": "grayscale",
+        "files": {"model.onnx": "a" * 64},
+    }
+
+    def test_motor_y_archivos(self):
+        onnx = ModelCard.from_dict(self.ONNX)
+        assert onnx.runtime == "onnx" and onnx.required_files == ("model.onnx",)
+        assert onnx.source_classes == ("benign", "malignant", "normal")
+        assert card().required_files == ("model.tflite", "head.npz")
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"runtime": "pytorch"},
+            {"output": "scores"},
+            {"preprocessing": "raw_0_255"},  # NHWC de Keras con el motor ONNX
+            {"source": "Onco AI"},
+            {"source": {"Origen libre": "x"}},
+            {"metrics": {"verified_by_team": "no"}},
+        ],
+    )
+    def test_combinaciones_invalidas_no_cargan(self, change):
+        with pytest.raises(ModelCardError):
+            ModelCard.from_dict({**self.ONNX, **change})
+
+    def test_litert_no_acepta_el_preprocesamiento_onnx(self):
+        with pytest.raises(ModelCardError):
+            card(preprocessing="gray3_area_imagenet")
+
+    def test_logits_sin_calibrar_dan_softmax(self):
+        onnx = ModelCard.from_dict(self.ONNX)
+        probs = onnx.calibration.apply_logits(np.array([1.0, 2.0, 3.0]))
+        assert probs.sum() == pytest.approx(1.0) and int(probs.argmax()) == 2
+
+
+def test_ficha_oficial_del_modelo_busi():
+    """ml/cards/busi_efficientnet_b0_v1.json: válida, honesta y sin datos inventados."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "ml" / "cards" / "busi_efficientnet_b0_v1.json"
+    raw = path.read_text(encoding="utf-8")
+    busi = ModelCard.from_dict(json.loads(raw))
+    view = busi.public_view()
+    assert busi.runtime == "onnx" and not busi.calibrated and not busi.is_demo
+    assert busi.classes == ("benigno", "maligno", "normal")  # orden del origen, por nombre
+    assert view["metrics"]["verified_by_team"] is False
+    assert "[confirmar autoría y licencia]" in view["source"]["origin"]
+    assert "dice" not in view["metrics"]  # la segmentación no se porta
+    assert "mastograf" in " ".join(view["limitations"]).lower()
+    # El tamaño de la prueba del origen es DESCONOCIDO: se dice así y no se deduce ni se inventa
+    assert "se desconocen la partición y el tamaño" in view["metrics"]["notes"].lower()
+    assert not {"n", "support", "test_size", "test_set"} & set(view["metrics"])

@@ -4,7 +4,12 @@ Lo que BreastGuard **no** hace o hace de forma limitada, al cierre de la Semana 
 proyecto escolar: herramienta de apoyo al diagnóstico, nunca un diagnóstico.
 
 ## Modelo y resultados
-- **Modelo de demostración.** Hoy corre un EfficientNet-B0 **sin entrenar** (`is_demo: true`): sus resultados no tienen validez. El camino para integrar el modelo real está listo (ADR 0014), pero el modelo no existe todavía.
+- **Modelo BUSI de Onco AI** (`busi_efficientnet_b0_v1`, ADR 0017):
+  - **métricas del origen no verificadas por el equipo:** se desconocen la partición y el tamaño de la prueba, y no hay intervalos;
+  - **confianza sin calibrar;**
+  - **autoría y licencia por confirmar;**
+  - **sin segmentación ni medidas de la lesión;**
+  - **evaluarlo con BUSI puede dar cifras infladas.**
 - **Mastografía de prototipo.** Un modelo entrenado con ecografías (BUSI) **no es válido para mastografías**. El perfil `mastografia_prototipo` lleva siempre el aviso. Un modelo real requeriría otro dataset (CBIS-DDSM, INbreast, VinDr-Mammo).
 - **BI-RADS** lo asigna siempre la médica; el modelo no lo sugiere.
 - **DICOM:**

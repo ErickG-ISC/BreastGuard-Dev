@@ -20,6 +20,7 @@ Cada ADR registra una decisión en pocas líneas: el contexto, la decisión y su
 | [0014](0014-tarjeta-calibracion-y-umbrales.md) | Tarjeta del modelo v2, calibración y umbrales | 5 |
 | [0015](0015-reportes-pdf-y-hl7.md) | Reportes PDF y HL7 v2 simulado (CU-10) | 5 |
 | [0016](0016-despliegue-estable-y-endurecimiento.md) | Despliegue estable y endurecimiento | 5 |
+| [0017](0017-modelo-busi-onnx.md) | Modelo de ecografía BUSI de Onco AI, de PyTorch a ONNX | 6 |
 
 Documentos relacionados: [arquitectura de multitenencia](../arquitectura-multitenencia.md),
 [despliegue](../despliegue.md), [migración de hosting](../migracion-hosting.md),

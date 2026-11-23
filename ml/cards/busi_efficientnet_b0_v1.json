@@ -1,0 +1,47 @@
+{
+  "model_version": "busi_efficientnet_b0_v1",
+  "is_demo": false,
+  "runtime": "onnx",
+  "output": "logits",
+  "classes": [
+    "benign",
+    "malignant",
+    "normal"
+  ],
+  "input_size": [
+    224,
+    224
+  ],
+  "color_mode": "grayscale",
+  "preprocessing": "gray3_area_imagenet",
+  "preprocessing_version": 2,
+  "files": {
+    "model.onnx": "482153378259caf084877517f41f32f507a275286a5eca98600249897354f97e"
+  },
+  "description": "EfficientNet-B0 (torchvision) con cabeza de clasificación de 3 clases. Convertido de PyTorch a ONNX por el equipo de BreastGuard sin la cabeza de segmentación; equivalencia con el original verificada (ADR 0017).",
+  "intended_use": "Apoyo en ecografía mamaria. Solo ecografía: no está validado para mastografías.",
+  "source": {
+    "origin": "Onco AI [confirmar autoría y licencia]",
+    "license": "[confirmar autoría y licencia]",
+    "dataset": "BUSI (Al-Dhabyani et al., 2020)"
+  },
+  "trained_at": "2026-05-11T02:06:36.261219+00:00",
+  "training": {
+    "dataset": "BUSI (Al-Dhabyani et al., 2020)",
+    "classes_order": "benign, malignant, normal",
+    "input": "224 x 224, escala de grises replicada en 3 canales, normalización ImageNet"
+  },
+  "metrics": {
+    "accuracy": 0.8205,
+    "recall_malignant": 0.8485,
+    "reported_by": "Origen (Onco AI); no verificado por el equipo",
+    "verified_by_team": false,
+    "notes": "Se desconocen la partición y el tamaño del conjunto de prueba del origen; no hay intervalos de confianza."
+  },
+  "limitations": [
+    "La confianza no está calibrada: los porcentajes no son probabilidades calibradas.",
+    "Solo ecografía mamaria; no está validado para mastografías.",
+    "Métricas reportadas por el origen, no verificadas por el equipo de BreastGuard.",
+    "No incluye la segmentación ni las medidas de la lesión del modelo de origen."
+  ]
+}

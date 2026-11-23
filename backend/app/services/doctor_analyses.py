@@ -39,10 +39,11 @@ STUDY_TYPES = {"ecografia", "mastografia"}
 
 # Estudios en vuelo (lectura + espera + análisis): cada uno puede tener 60 MB en memoria.
 # El semáforo de la inferencia solo cubre el análisis; este acota también la lectura.
-# Con 2, el peor caso medido (dos JPEG 2000 de 4096×4096) es 419 MB de 512 (ADR 0013); si Render
-# muestra presión de memoria, MAX_STUDIES_IN_FLIGHT=1 lo baja a ~357 MB sin tocar el código.
+# Con el modelo BUSI en ONNX (ADR 0017), dos JPEG 2000 de 4096×4096 a la vez llegan a 417 MB
+# de 512: por encima del margen de 400. Por eso el valor por defecto es 1 (peor caso: 362 MB, un
+# estudio); el segundo espera su turno hasta SLOT_WAIT_SECONDS y después recibe 503.
 def _max_studies() -> int:
-    raw = os.environ.get("MAX_STUDIES_IN_FLIGHT", "2")
+    raw = os.environ.get("MAX_STUDIES_IN_FLIGHT", "1")
     try:
         value = int(raw)
     except ValueError:

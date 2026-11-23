@@ -232,3 +232,25 @@ temp/
 # Volcados de la base (respaldos antes de la demo): nunca al repositorio
 *.dump
 *.backup
+
+# Modelo candidato y datos (Semana 6, ADR 0017): pesos y datasets NUNCA al repositorio
+ml/candidato/
+ml/datos/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+# Única excepción: el ONNX diminuto de las pruebas (sin pesos reales; lo genera
+# ml/make_tiny_onnx.py y pesa unos KB)
+!tests/fixtures/onnx_tiny/
+!tests/fixtures/onnx_tiny/model.onnx
+# Otras rutas donde podría quedar un dataset (BUSI, BUS-BRA) o imágenes de evaluación
+BUSI/
+busi/
+Dataset_BUSI*/
+ml/data/
+ml/**/*.png
+ml/**/*.jpg
+ml/**/*.jpeg
+*.dcm

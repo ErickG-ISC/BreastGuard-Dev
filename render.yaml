@@ -31,13 +31,19 @@ services:
         sync: false
       - key: MODEL_BUCKET
         value: ml-models
+      # Modelo BUSI de Onco AI en ONNX (ADR 0017). MODEL_PREFIX y MODEL_CARD_SHA256 cambian SIEMPRE
+      # juntos: la huella fija la ficha (y la ficha, el SHA-256 del .onnx). Volver al modelo demo:
+      # MODEL_PREFIX=demo-effb0-untrained-1 y borrar MODEL_CARD_SHA256 (docs/modelo-integracion.md)
       - key: MODEL_PREFIX
-        value: demo-effb0-untrained-1
+        value: busi_efficientnet_b0_v1
+      - key: MODEL_CARD_SHA256
+        value: 8ccb7d83586535454fd9b2d366046f70d0758d16d2e468d02d767fcf3c0431b0
       - key: MAX_CONCURRENT_INFERENCES
         value: "1"
-      # Estudios de la médica en vuelo (ADR 0013): 2 cabe en 512 MB; con presión de memoria, 1
+      # Estudios de la médica en vuelo (ADR 0013 y 0017): con el modelo BUSI, 2 a la vez llegan a
+      # 417 MB (más del margen de 400); con 1, el peor caso es 362 MB
       - key: MAX_STUDIES_IN_FLIGHT
-        value: "2"
+        value: "1"
       # Render agrega la IP del cliente al final de X-Forwarded-For (ADR 0004)
       - key: TRUSTED_PROXY_HOPS
         value: "1"

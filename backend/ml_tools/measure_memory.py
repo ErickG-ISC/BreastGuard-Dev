@@ -61,12 +61,12 @@ def measure_litert(model_dir: Path, dicom: Path | None = None, concurrent: int =
     steps = {"start": rss_mb()}
     import_app()
     from backend.app.ml.config import ModelCard
-    from backend.app.ml.runtime import LiteRTPredictor
+    from backend.app.ml.runtime import build_predictor
     from backend.app.ml.service import run_analysis
     from backend.app.ml.settings import MLSettings
 
     steps["app_imported"] = rss_mb()
-    predictor = LiteRTPredictor(model_dir, ModelCard.load(model_dir / "model_card.json"))
+    predictor = build_predictor(model_dir, ModelCard.load(model_dir / "model_card.json"))
     steps["model_loaded"] = rss_mb()
     image = synthetic_ultrasound()
     started = time.perf_counter()
@@ -159,7 +159,7 @@ def measure_tf(model_dir: Path, with_app: bool = False) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--mode", choices=["litert", "tf", "dicom"], required=True)
+    parser.add_argument("--mode", choices=["model", "litert", "tf", "dicom"], required=True)
     parser.add_argument("--model-dir", type=Path)
     parser.add_argument("--file", type=Path, help="Archivo DICOM (modo dicom)")
     parser.add_argument("--dicom", type=Path, help="DICOM a analizar con el modelo (modo litert)")
@@ -168,7 +168,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.mode == "dicom":
         result = measure_dicom(args.file)
-    elif args.mode == "litert":
+    elif args.mode in ("model", "litert"):  # "model": LiteRT u ONNX según la ficha (ADR 0017)
         result = measure_litert(args.model_dir, args.dicom, args.concurrent)
     else:
         result = measure_tf(args.model_dir, args.with_app)
