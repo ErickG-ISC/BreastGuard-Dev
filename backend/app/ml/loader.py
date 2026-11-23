@@ -106,6 +106,10 @@ def ensure_model_files(settings: MLSettings) -> Path:
 
 
 def load_predictor(settings: MLSettings) -> Predictor:
+    pinned = bool(os.environ.get("MODEL_CARD_SHA256"))
+    if not pinned and os.environ.get("BREASTGUARD_ENV") != "development":
+        # Sin la huella, la ficha (que fija el SHA-256 del modelo) depende solo del bucket
+        logger.warning("MODEL_CARD_SHA256 no está definido: la ficha del modelo no está fijada")
     model_dir = ensure_model_files(settings)
     # Se reverifica justo antes de cargar
     card = _verify(model_dir)
