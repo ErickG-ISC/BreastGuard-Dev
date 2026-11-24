@@ -30,6 +30,17 @@ const TRAINING = {
   architecture: 'Arquitectura',
 };
 const SOURCE = { origin: 'Origen', license: 'Licencia', dataset: 'Datos' };
+
+// Lo que el equipo observó fuera del hospital de entrenamiento, por versión del modelo. Va aquí y
+// no en la ficha para no cambiar su huella (MODEL_CARD_SHA256); con la siguiente versión del
+// modelo debe pasar a la ficha (ADR 0017).
+const EXTERNAL_PERFORMANCE = {
+  busi_efficientnet_b0_v1:
+    'Su desempeño con equipos y hospitales distintos al de entrenamiento no está demostrado. ' +
+    'En una prueba externa preliminar con 8 imágenes de otro conjunto público (BUS-BRA), el ' +
+    'modelo mostró baja confianza y clasificó como “normal” una imagen con un hallazgo maligno. ' +
+    'Con tan pocas imágenes no es una métrica: es una señal para tomar el resultado con cautela.',
+};
 const METRIC = {
   accuracy: 'Exactitud',
   recall_malignant: 'Sensibilidad en maligno',
@@ -209,6 +220,11 @@ export default function AboutModel() {
                   </Section>
                 )}
                 {card.metrics && <Metrics metrics={card.metrics} classes={card.classes} />}
+                {EXTERNAL_PERFORMANCE[card.model_version] && (
+                  <Section title="Desempeño fuera del hospital de entrenamiento">
+                    <Alert severity="warning">{EXTERNAL_PERFORMANCE[card.model_version]}</Alert>
+                  </Section>
+                )}
                 {card.limitations && (
                   <Section title="Limitaciones">
                     <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 3 }}>

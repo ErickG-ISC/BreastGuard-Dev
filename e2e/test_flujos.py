@@ -225,3 +225,31 @@ def test_e_la_medica_descarga_pdf_y_hl7(stack, new_page):
         page.get_by_role("button", name="Descargar HL7").click()
     assert hl7.value.suggested_filename.endswith(".hl7")
     assert open(hl7.value.path(), "rb").read().startswith(b"MSH|^~\&|")
+
+
+def test_f_acerca_del_modelo_busi(stack, new_page):
+    """Con la ficha del modelo BUSI: origen por confirmar, métricas no verificadas y desempeño
+    externo no demostrado (Semana 6), a 390 px."""
+    import json
+    from pathlib import Path
+
+    from backend.app.ml.config import ModelCard
+
+    card_path = (
+        Path(__file__).resolve().parents[1] / "ml" / "cards" / "busi_efficientnet_b0_v1.json"
+    )
+    original = stack.predictor.card
+    stack.predictor.card = ModelCard.from_dict(json.loads(card_path.read_text(encoding="utf-8")))
+    try:
+        page = new_page(390, 844)
+        page.goto(f"{WEB}/acerca-del-modelo")
+        expect(page.get_by_text("busi_efficientnet_b0_v1")).to_be_visible()
+        expect(page.get_by_text("No verificado por el equipo de BreastGuard.")).to_be_visible()
+        expect(page.get_by_text("[confirmar autoría y licencia]").first).to_be_visible()
+        expect(
+            page.get_by_role("heading", name="Desempeño fuera del hospital de entrenamiento")
+        ).to_be_visible()
+        expect(page.get_by_text("no está demostrado")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    finally:
+        stack.predictor.card = original
