@@ -96,9 +96,16 @@ def build_report(
             "notas algún cambio."
         )
     else:
-        # Inalcanzable con la política vigente (normal ⇒ no concluyente). Defensa: una clase
-        # desconocida nunca se presenta como "sin hallazgos"
-        raise ValueError(f"Clase sin plantilla de reporte: {predicted_class!r}")
+        # Inalcanzable con la política vigente (normal ⇒ no concluyente). Defensa: una clase sin
+        # plantilla falla cerrado de forma controlada, como NO CONCLUYENTE (nunca "sin
+        # hallazgos" y nunca un 500)
+        level = "inconclusive"
+        title = "Resultado no concluyente"
+        body = [
+            "El modelo no pudo dar una estimación que se pueda mostrar para esta imagen.",
+            confidence_text,
+        ]
+        recommendation = "Consulta a tu médica o médico y lleva tu estudio original."
     if words == "baja" and level != "inconclusive":
         recommendation = "La confianza es baja: consulta a tu médica o médico. " + recommendation
 

@@ -171,8 +171,10 @@ class TestReporte:
                 assert report["level"] == "inconclusive"
 
     def test_clase_desconocida_no_se_presenta_como_resultado(self):
-        with pytest.raises(ValueError):
-            build_report("otra", 0.9, [], False, SETTINGS)
+        """Falla cerrado de forma controlada: no concluyente, nunca un 500 ni "sin hallazgos"."""
+        report = build_report("otra", 0.9, [], False, SETTINGS)
+        assert report["level"] == "inconclusive"
+        assert "consulta a tu médica o médico" in report["recommendation"].lower()
 
     def test_texto_patron_benigno(self):
         report = build_report("benigno", 0.95, [], is_demo=False, settings=SETTINGS)
