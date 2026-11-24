@@ -7,7 +7,7 @@ export const LEVEL_SEVERITY = {
 };
 
 export const CLASS_LABELS = {
-  normal: 'Sin hallazgos sospechosos detectados por el modelo',
+  normal: 'Normal (estimación no validada)',
   benigno: 'Patrón compatible con una lesión benigna',
   maligno: 'Hallazgo que conviene revisar',
 };

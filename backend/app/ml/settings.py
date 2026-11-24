@@ -23,6 +23,10 @@ class MLSettings:
     confidence_high: float = 0.85
     confidence_min: float = 0.60
     suspicious_classes: frozenset[str] = field(default_factory=lambda: frozenset({"maligno"}))
+    # Política "el modelo nunca tranquiliza" (Semana 6, evaluación externa con BUS-BRA): si la
+    # clase predicha es una de estas, el resultado es NO CONCLUYENTE con la razón
+    # `normal_not_validated`, nunca "sin hallazgos". No cambia ningún umbral.
+    never_reassure_classes: frozenset[str] = field(default_factory=lambda: frozenset({"normal"}))
     # Aunque no gane, una probabilidad de maligno así de alta vuelve el resultado no concluyente
     malignant_attention_probability: float = 0.25
     # Calidad de entrada

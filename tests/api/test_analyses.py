@@ -47,8 +47,10 @@ class TestCrear:
 
         assert response.status_code == 201
         body = response.json()
-        assert body["status"] == "completed"
+        # Política "el modelo nunca tranquiliza": una predicción normal es no concluyente
+        assert body["status"] == "inconclusive"
         assert body["predicted_class"] == "normal"
+        assert "normal_not_validated" in body["quality_flags"]
         assert body["model_version"] == "fake-3c-1"
         assert body["report"]["disclaimer"].startswith("Herramienta de apoyo")
         assert "demo_notice" in body["report"]

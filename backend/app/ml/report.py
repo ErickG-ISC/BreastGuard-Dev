@@ -4,6 +4,7 @@ Reglas: nunca afirmar un diagnóstico; ante sospecha o baja confianza, "consulta
 un resultado normal no descarta nada; siempre el aviso de herramienta de apoyo; tono calmado.
 """
 
+from backend.app.ml.quality import NORMAL_NOT_VALIDATED
 from backend.app.ml.settings import MLSettings
 
 DISCLAIMER = "Herramienta de apoyo al diagnóstico. No sustituye el criterio ni la consulta médica."
@@ -12,7 +13,7 @@ DEMO_NOTICE = (
     "ninguna validez. Sirve solo para probar la aplicación."
 )
 CLASS_LABELS = {
-    "normal": "sin hallazgos sospechosos detectados por el modelo",
+    "normal": "el modelo no puede descartar hallazgos",
     "benigno": "patrón compatible con una lesión benigna",
     "maligno": "hallazgo que conviene revisar",
 }
@@ -39,7 +40,23 @@ def build_report(
         f"El modelo tiene una confianza {words} en esta estimación ({percent} de cada 100)."
     )
 
-    if flags:
+    if NORMAL_NOT_VALIDATED in flags or predicted_class in settings.never_reassure_classes:
+        # Política "el modelo nunca tranquiliza": nunca un resultado de "sin hallazgos"
+        level = "inconclusive"
+        title = "El modelo no puede descartar hallazgos en esta imagen"
+        body = [
+            "Este resultado no es concluyente. El modelo no está validado para asegurar que una "
+            "imagen no tiene hallazgos, así que no puede descartarlos.",
+            "El modelo puede no reconocer lesiones, sobre todo en imágenes de equipos u "
+            "hospitales distintos a los de su entrenamiento. Este resultado no sustituye la "
+            "valoración de un profesional.",
+            confidence_text,
+        ]
+        recommendation = (
+            "Consulta a tu médica o médico y lleva tu estudio original, sobre todo si tienes "
+            "dudas o notas algún cambio. Sigue con tu autoexploración y tus revisiones periódicas."
+        )
+    elif flags:
         level = "inconclusive"
         title = "Resultado no concluyente"
         body = [
@@ -79,19 +96,9 @@ def build_report(
             "notas algún cambio."
         )
     else:
-        level = "no_findings"
-        title = "El modelo no detectó hallazgos sospechosos en esta imagen"
-        body = [
-            "El modelo no detectó hallazgos sospechosos en esta imagen. Esto no descarta el cáncer "
-            "de mama: ninguna herramienta automática puede asegurar que no haya un problema.",
-            "El modelo se entrenó con imágenes de un solo hospital y puede equivocarse con "
-            "imágenes de otros equipos o centros.",
-            confidence_text,
-        ]
-        recommendation = (
-            "Si tienes dudas o notas algún cambio, consulta a tu médica o médico. Sigue con tu "
-            "autoexploración mensual y tus revisiones periódicas."
-        )
+        # Inalcanzable con la política vigente (normal ⇒ no concluyente). Defensa: una clase
+        # desconocida nunca se presenta como "sin hallazgos"
+        raise ValueError(f"Clase sin plantilla de reporte: {predicted_class!r}")
     if words == "baja" and level != "inconclusive":
         recommendation = "La confianza es baja: consulta a tu médica o médico. " + recommendation
 

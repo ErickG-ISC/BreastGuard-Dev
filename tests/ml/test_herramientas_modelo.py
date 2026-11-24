@@ -37,7 +37,7 @@ def test_bajar_el_umbral_de_atencion_suma_sospechosos_y_sensibilidad(tmp_path):
     csv = tmp_path / "val.csv"
     csv.write_text(
         "label,normal,benign,malignant\n"
-        "maligno,0.70,0.10,0.20\n"  # maligno real que hoy no se marca (0.20 < 0.25)
+        "maligno,0.10,0.70,0.20\n"  # maligno real como benigno, sin marca (0.20 < 0.25)
         "maligno,0.10,0.20,0.70\n"
         "normal,0.95,0.03,0.02\n",
         encoding="utf-8",
@@ -58,6 +58,6 @@ def test_umbral_desconocido_se_rechaza():
 
 
 def test_temperatura_cambia_niveles():
-    probs = [np.array([0.66, 0.2, 0.14])]
+    probs = [np.array([0.2, 0.66, 0.14])]  # benigno (una normal ya es no concluyente)
     out = te.compare(CLASSES, probs, [None], (1.0, MLSettings()), (3.0, MLSettings()))
     assert out["transitions"]  # con T = 3 baja la confianza y el nivel cambia
