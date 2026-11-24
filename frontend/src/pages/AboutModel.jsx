@@ -31,19 +31,10 @@ const TRAINING = {
 };
 const SOURCE = { origin: 'Origen', license: 'Licencia', dataset: 'Datos' };
 
-// Lo que el equipo observó fuera del hospital de entrenamiento, por versión del modelo. Va aquí y
-// no en la ficha para no cambiar su huella (MODEL_CARD_SHA256); con la siguiente versión del
-// modelo debe pasar a la ficha (ADR 0017).
-const EXTERNAL_PERFORMANCE = {
-  busi_efficientnet_b0_v1:
-    'Su desempeño con equipos y hospitales distintos al de entrenamiento no está demostrado. ' +
-    'En una prueba externa preliminar con 8 imágenes de otro conjunto público (BUS-BRA), el ' +
-    'modelo mostró baja confianza y clasificó como “normal” una imagen con un hallazgo maligno. ' +
-    'Con tan pocas imágenes no es una métrica: es una señal para tomar el resultado con cautela.',
-};
 const METRIC = {
   accuracy: 'Exactitud',
   recall_malignant: 'Sensibilidad en maligno',
+  auroc_malignant: 'AUROC maligno contra el resto',
   balanced_accuracy: 'Exactitud balanceada',
   auc: 'AUC',
   ece_before: 'Error de calibración (ECE) antes de calibrar',
@@ -158,6 +149,55 @@ function Metrics({ metrics, classes }) {
   );
 }
 
+// Evaluaciones medidas por el equipo (ficha, ADR 0017). Cada una dice si está verificada: una
+// evaluación sobre el conjunto de entrenamiento no es una estimación sobre datos nuevos.
+function Evaluations({ evaluations }) {
+  const external = evaluations.some((e) => e.kind === 'externa');
+  return (
+    <Section title="Evaluaciones del equipo de BreastGuard">
+      {external && (
+        <Alert severity="warning">
+          El desempeño cae fuera del hospital de entrenamiento. Es un prototipo educativo no validado
+          clínicamente.
+        </Alert>
+      )}
+      {evaluations.map((e) => (
+        <Stack key={e.dataset} spacing={0.5}>
+          <Typography variant="subtitle2" component="h3">
+            {e.dataset}
+          </Typography>
+          <Typography variant="body2" color={e.verified_by_team ? 'text.primary' : 'warning.main'}>
+            {e.verified_by_team
+              ? `Verificada por el equipo (${e.measured_by}${e.date ? `, ${e.date}` : ''}).`
+              : 'No verificada: no es una estimación sobre datos nuevos.'}
+          </Typography>
+          <Typography variant="body2">
+            {e.n} pacientes o imágenes
+            {Object.keys(e.per_class_counts || {}).length > 0 &&
+              ` (${Object.entries(e.per_class_counts)
+                .map(([c, n]) => `${n} ${CLASS[c]?.toLowerCase() ?? c}`)
+                .join(', ')})`}
+          </Typography>
+          <Stack component="ul" spacing={0.25} sx={{ m: 0, pl: 3 }}>
+            {Object.entries(e.metrics).map(([k, v]) => (
+              <Typography component="li" variant="body2" key={k}>
+                {label(METRIC, k)}: {value(v)}
+                {e.intervals_95?.[k] &&
+                  ` (IC 95 %: ${value(e.intervals_95[k][0])} – ${value(e.intervals_95[k][1])})`}
+              </Typography>
+            ))}
+          </Stack>
+          {e.notes && (
+            <Typography variant="body2" color="text.secondary">
+              {e.notes}
+            </Typography>
+          )}
+        </Stack>
+      ))}
+    </Section>
+  );
+}
+
 export default function AboutModel() {
   const [card, setCard] = useState(null);
   const [error, setError] = useState('');
@@ -220,11 +260,7 @@ export default function AboutModel() {
                   </Section>
                 )}
                 {card.metrics && <Metrics metrics={card.metrics} classes={card.classes} />}
-                {EXTERNAL_PERFORMANCE[card.model_version] && (
-                  <Section title="Desempeño fuera del hospital de entrenamiento">
-                    <Alert severity="warning">{EXTERNAL_PERFORMANCE[card.model_version]}</Alert>
-                  </Section>
-                )}
+                {card.evaluations && <Evaluations evaluations={card.evaluations} />}
                 {card.limitations && (
                   <Section title="Limitaciones">
                     <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 3 }}>
