@@ -1,0 +1,102 @@
+{
+  "model_version": "busi_efficientnet_b0_v1.1",
+  "is_demo": false,
+  "runtime": "onnx",
+  "output": "logits",
+  "classes": [
+    "benign",
+    "malignant",
+    "normal"
+  ],
+  "input_size": [
+    224,
+    224
+  ],
+  "color_mode": "grayscale",
+  "preprocessing": "gray3_area_imagenet",
+  "preprocessing_version": 2,
+  "files": {
+    "model.onnx": "482153378259caf084877517f41f32f507a275286a5eca98600249897354f97e"
+  },
+  "description": "EfficientNet-B0 (torchvision) con cabeza de clasificación de 3 clases. Convertido de PyTorch a ONNX por el equipo de BreastGuard sin la cabeza de segmentación; equivalencia con el original verificada (ADR 0017). Prototipo educativo no validado clínicamente.",
+  "intended_use": "Prototipo educativo de apoyo en ecografía mamaria, no validado clínicamente. Solo ecografía: no está validado para mastografías. Una predicción \"normal\" nunca se muestra como resultado: sale como no concluyente, porque el modelo no puede descartar hallazgos.",
+  "source": {
+    "origin": "Onco AI [confirmar autoría y licencia]",
+    "license": "[confirmar autoría y licencia]",
+    "dataset": "BUSI (Al-Dhabyani et al., 2020)"
+  },
+  "trained_at": "2026-05-11T02:06:36.261219+00:00",
+  "training": {
+    "dataset": "BUSI (Al-Dhabyani et al., 2020)",
+    "classes_order": "benign, malignant, normal",
+    "input": "224 x 224, escala de grises replicada en 3 canales, normalización ImageNet"
+  },
+  "metrics": {
+    "accuracy": 0.8205,
+    "recall_malignant": 0.8485,
+    "reported_by": "Origen (Onco AI); no verificado por el equipo",
+    "verified_by_team": false,
+    "notes": "Se desconocen la partición y el tamaño del conjunto de prueba del origen; no hay intervalos de confianza."
+  },
+  "limitations": [
+    "El desempeño cae fuera del hospital de entrenamiento: en la evaluación externa con BUS-BRA el modelo reconoció menos de 1 de cada 4 cánceres.",
+    "Prototipo educativo no validado clínicamente.",
+    "La confianza no está calibrada: los porcentajes no son probabilidades calibradas.",
+    "Solo ecografía mamaria; no está validado para mastografías.",
+    "Métricas del origen reportadas por Onco AI, no verificadas por el equipo de BreastGuard.",
+    "No incluye la segmentación ni las medidas de la lesión del modelo de origen."
+  ],
+  "artifact_version": "busi_efficientnet_b0_v1",
+  "evaluations": [
+    {
+      "dataset": "BUS-BRA (prueba externa)",
+      "kind": "externa",
+      "measured_by": "Equipo de BreastGuard",
+      "date": "2026-11-23",
+      "verified_by_team": true,
+      "n": 1064,
+      "per_class_counts": {
+        "benign": 722,
+        "malignant": 342
+      },
+      "metrics": {
+        "recall_malignant": 0.228,
+        "specificity": 0.902,
+        "auroc_malignant": 0.679
+      },
+      "intervals_95": {
+        "recall_malignant": [
+          0.181,
+          0.275
+        ],
+        "specificity": [
+          0.88,
+          0.924
+        ],
+        "auroc_malignant": [
+          0.645,
+          0.711
+        ]
+      },
+      "notes": "1064 pacientes, una imagen por paciente (722 benignas y 342 malignas). Maligno contra el resto: BUS-BRA no tiene clase normal. Otros equipos y otro hospital que los del entrenamiento. Intervalos bootstrap del 95 %."
+    },
+    {
+      "dataset": "BUSI completo (mismo conjunto del entrenamiento)",
+      "kind": "interna",
+      "measured_by": "Equipo de BreastGuard",
+      "date": "2026-11-23",
+      "verified_by_team": false,
+      "n": 780,
+      "per_class_counts": {
+        "benign": 437,
+        "malignant": 210,
+        "normal": 133
+      },
+      "metrics": {
+        "recall_malignant": 0.93,
+        "auroc_malignant": 0.98
+      },
+      "notes": "Posiblemente inflada: no se sabe qué imágenes vio el modelo al entrenar, así que no es una estimación sobre datos nuevos."
+    }
+  ]
+}

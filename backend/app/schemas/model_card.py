@@ -22,6 +22,7 @@ class ModelCardOut(BaseModel):
     intended_use: str | None = None
     source: dict[str, str] | None = None
     trained_at: str | None = None
+    evaluations: list[dict] | None = None
     training: dict[str, str | float | bool] | None = None
     metrics: dict | None = None
     limitations: list[str] | None = None

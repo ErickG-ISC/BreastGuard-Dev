@@ -194,3 +194,15 @@ def test_modelo_real_busi():
     assert set(prediction.probabilities) == {"normal", "benigno", "maligno"}
     assert sum(prediction.probabilities.values()) == pytest.approx(1.0, abs=1e-5)
     assert generate_heatmap(ultrasound(), predictor).cam.shape == (7, 7)
+
+
+@requires_ort
+def test_ficha_nueva_con_el_mismo_archivo(tmp_path):
+    """Otra versión de ficha (artifact_version) usa el mismo .onnx sin reexportarlo."""
+    ok = tiny_dir(tmp_path / "a", model_version="tiny-onnx-1.1", artifact_version="tiny-onnx-1")
+    assert predictor_for(ok).card.model_version == "tiny-onnx-1.1"
+    from backend.app.ml.runtime import ModelContractError
+
+    wrong = tiny_dir(tmp_path / "b", model_version="tiny-onnx-1.1", artifact_version="otro")
+    with pytest.raises(ModelContractError):
+        predictor_for(wrong)
