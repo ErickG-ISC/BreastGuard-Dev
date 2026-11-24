@@ -10,7 +10,9 @@ proyecto escolar: herramienta de apoyo al diagnóstico, nunca un diagnóstico.
   - **autoría y licencia por confirmar;**
   - **sin segmentación ni medidas de la lesión;**
   - **evaluarlo con BUSI puede dar cifras infladas;**
-  - **desempeño fuera del hospital de entrenamiento no demostrado:** en una prueba externa preliminar con 8 imágenes de BUS-BRA mostró baja confianza y clasificó como "normal" un hallazgo maligno. No es una métrica; la página "Acerca del modelo" lo advierte.
+  - **el desempeño cae fuera del hospital de entrenamiento:** en BUS-BRA, con 1064 pacientes, el recall maligno fue 0.228 (IC 0.181–0.275) y el AUROC 0.679;
+  - **es un prototipo educativo no validado clínicamente;**
+  - **una predicción "normal" nunca se muestra como resultado:** sale como no concluyente (`normal_not_validated`).
 - **Mastografía de prototipo.** Un modelo entrenado con ecografías (BUSI) **no es válido para mastografías**. El perfil `mastografia_prototipo` lleva siempre el aviso. Un modelo real requeriría otro dataset (CBIS-DDSM, INbreast, VinDr-Mammo).
 - **BI-RADS** lo asigna siempre la médica; el modelo no lo sugiere.
 - **DICOM:**

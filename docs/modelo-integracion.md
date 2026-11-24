@@ -36,6 +36,8 @@ Plantilla, con un ejemplo real en `ml/cards/busi_efficientnet_b0_v1.json`.
 | `training` | sí | Dataset y lo que conste del entrenamiento. Si no consta, se omite |
 | `metrics` | sí | Métricas **con quién las midió**: `reported_by`, `verified_by_team` (true/false) y `notes` (partición, tamaño, intervalos; si se desconocen, se dice) |
 | `limitations` | sí | Lista. Incluir siempre: solo ecografía y no validado para mastografía |
+| `evaluations` | no | Evaluaciones del equipo: `dataset`, `kind` (`externa` o `interna`), `measured_by`, `date`, `verified_by_team`, `n`, `per_class_counts`, `metrics` e `intervals_95`, y `notes`. Una evaluación sobre el conjunto del entrenamiento lleva `verified_by_team: false` |
+| `artifact_version` | no | Versión del ARCHIVO (metadatos del `.onnx`). Permite publicar una ficha nueva (otra `model_version`, otro prefijo) con los mismos pesos sin reexportar. La huella de paridad se busca por esta versión |
 | `description`, `intended_use` | sí | Texto breve |
 
 Si el origen o las métricas no se conocen, la página "Acerca del modelo" muestra **"No verificado por el equipo"**. Las métricas del equipo, con intervalos bootstrap y medidas en una partición distinta de la usada para los umbrales, reemplazan a las del origen solo cuando existan.

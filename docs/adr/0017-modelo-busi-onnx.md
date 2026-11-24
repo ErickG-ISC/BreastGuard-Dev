@@ -90,15 +90,40 @@
 
     El dice no se publica porque la segmentación no se porta. No se deduce ni se escribe ningún tamaño de prueba. Las métricas del equipo, con bootstrap, reemplazarán a las del origen solo cuando existan, y entonces `verified_by_team` pasará a `true` con el conjunto usado.
 
+## Evaluación externa y política "el modelo nunca tranquiliza" (Semana 6)
+- **Evaluación externa con BUS-BRA**, medida por el equipo:
+  - 1064 pacientes, una imagen por paciente (la primera por `ID`): 722 benignas y 342 malignas;
+  - maligno contra el resto, porque BUS-BRA no tiene clase normal.
+
+  | Métrica | Valor | IC 95 % bootstrap |
+  |---|---|---|
+  | Recall maligno | 0.228 | 0.181 – 0.275 |
+  | Especificidad | 0.902 | 0.880 – 0.924 |
+  | AUROC maligno | 0.679 | 0.645 – 0.711 |
+
+  En BUSI, posiblemente inflado: recall 0.93 y AUROC 0.98. **El desempeño cae fuera del hospital de entrenamiento.**
+
+  Con los umbrales vigentes, 160 de 342 cánceres salían como "normal" completado, sin ninguna marca. La caída se repite en los cuatro equipos.
+- **Política:** cuando la clase predicha es normal (`MLSettings.never_reassure_classes`), el resultado es **no concluyente** con la razón propia **`normal_not_validated`**, nunca "sin hallazgos". El texto dice que el modelo no puede descartar hallazgos y que se consulte a una médica o un médico.
+  - No cambia ningún otro umbral.
+  - La razón es texto libre en el contrato de marcas (JSONB y `list[str]` en el paquete compartido), así que no rompe la importación de paquetes.
+- **Compatibilidad:** los análisis anteriores conservan su nivel (`no_findings`) y su texto; el frontend los sigue mostrando. Ningún análisis nuevo puede quedar en `no_findings`.
+- **Efecto informativo de la política:** pasan a no concluyentes los resultados que antes eran "normal" completado.
+  - BUSI: 130 (120 normales, 10 benignos y 0 malignos).
+  - BUS-BRA: 525 (365 benignos y 160 malignos).
+- **Ficha `busi_efficientnet_b0_v1.1`**, con los mismos pesos y `artifact_version: busi_efficientnet_b0_v1`:
+  - agrega `evaluations`: la externa con `verified_by_team: true` y la de BUSI con `false`, porque no es una estimación sobre datos nuevos;
+  - dice que es un prototipo educativo no validado clínicamente;
+  - las métricas del origen siguen como reportadas y no verificadas.
+
+  "Acerca del modelo" las muestra desde la ficha.
+
 ## Umbrales y textos (decisión del equipo, Semana 6)
 - **Los umbrales no cambian.** Los datos disponibles no sirven para ajustarlos: BUSI probablemente incluye imágenes del entrenamiento, y la prueba externa de BUS-BRA fueron 8 imágenes.
 - **Textos del resultado** (`ml/report.py`; los análisis previos conservan su texto):
-  - **normal completado:** "no detectó hallazgos sospechosos", no descarta el cáncer, el modelo se entrenó con imágenes de un solo hospital y puede fallar con otros equipos, y ante dudas o cambios hay que consultar;
+  - **normal:** desde la política anterior ya no hay "normal completado". Es no concluyente con `normal_not_validated`;
   - **patrón benigno:** "compatible con una lesión benigna", no es un diagnóstico y debe interpretarlo una médica o un médico.
-- **"Acerca del modelo":**
-  - dice que el desempeño fuera del hospital de entrenamiento no está demostrado, citando la prueba preliminar de 8 imágenes sin presentarla como métrica;
-  - el texto va en la página, por versión del modelo, para no cambiar la ficha fijada por `MODEL_CARD_SHA256`. Con la siguiente versión del modelo debe pasar a la ficha;
-  - la ficha sigue con las cifras del origen como reportadas y no verificadas (`verified_by_team: false`), sin BUSI completo ni BUS-BRA.
+- **"Acerca del modelo":** muestra las evaluaciones desde la ficha v1.1. La nota provisional de 8 imágenes se retiró.
 
 ## Entrega al despliegue
 - `upload_model.py --model-dir <carpeta con model.onnx y model_card.json>` sube al bucket privado, al prefijo `busi_efficientnet_b0_v1`, sin sobrescribir.
