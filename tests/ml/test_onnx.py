@@ -129,6 +129,17 @@ class TestContrato:
 
 
 @requires_ort
+def test_nivel_de_optimizacion_es_extended(tmp_path):
+    """ORT_ENABLE_ALL rompía la equivalencia con PyTorch en 32 de 780 imágenes de BUSI (logits
+    hasta 1.4e-3); EXTENDED la cumple en las 780 (ADR 0017). No subirlo sin repetir la prueba."""
+    import onnxruntime as ort
+
+    predictor = predictor_for(tiny_dir(tmp_path))
+    level = predictor._session.get_session_options().graph_optimization_level
+    assert level == ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
+
+
+@requires_ort
 class TestFallaCerrada:
     def test_archivo_alterado_no_carga(self, tmp_path, monkeypatch):
         from backend.app.ml.loader import ModelUnavailableError, load_predictor

@@ -119,6 +119,10 @@ class OnnxPredictor:
         options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
         options.enable_cpu_mem_arena = False
         options.log_severity_level = 3
+        # EXTENDED y no ALL: con ALL, las optimizaciones de disposición cambian el orden de las
+        # sumas en float32 y 32 de 780 imágenes de BUSI quedaban fuera de la tolerancia de
+        # equivalencia con PyTorch (logits hasta 1.4e-3); con EXTENDED, 0 de 780 (ADR 0017)
+        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
         self._session = ort.InferenceSession(
             str(model_dir / "model.onnx"), sess_options=options, providers=["CPUExecutionProvider"]
         )
