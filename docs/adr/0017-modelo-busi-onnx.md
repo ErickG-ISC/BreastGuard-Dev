@@ -90,6 +90,16 @@
 
     El dice no se publica porque la segmentación no se porta. No se deduce ni se escribe ningún tamaño de prueba. Las métricas del equipo, con bootstrap, reemplazarán a las del origen solo cuando existan, y entonces `verified_by_team` pasará a `true` con el conjunto usado.
 
+## Umbrales y textos (decisión del equipo, Semana 6)
+- **Los umbrales no cambian.** Los datos disponibles no sirven para ajustarlos: BUSI probablemente incluye imágenes del entrenamiento, y la prueba externa de BUS-BRA fueron 8 imágenes.
+- **Textos del resultado** (`ml/report.py`; los análisis previos conservan su texto):
+  - **normal completado:** "no detectó hallazgos sospechosos", no descarta el cáncer, el modelo se entrenó con imágenes de un solo hospital y puede fallar con otros equipos, y ante dudas o cambios hay que consultar;
+  - **patrón benigno:** "compatible con una lesión benigna", no es un diagnóstico y debe interpretarlo una médica o un médico.
+- **"Acerca del modelo":**
+  - dice que el desempeño fuera del hospital de entrenamiento no está demostrado, citando la prueba preliminar de 8 imágenes sin presentarla como métrica;
+  - el texto va en la página, por versión del modelo, para no cambiar la ficha fijada por `MODEL_CARD_SHA256`. Con la siguiente versión del modelo debe pasar a la ficha;
+  - la ficha sigue con las cifras del origen como reportadas y no verificadas (`verified_by_team: false`), sin BUSI completo ni BUS-BRA.
+
 ## Entrega al despliegue
 - `upload_model.py --model-dir <carpeta con model.onnx y model_card.json>` sube al bucket privado, al prefijo `busi_efficientnet_b0_v1`, sin sobrescribir.
 - Después se cambia `MODEL_PREFIX` (en `render.yaml` y en Render). El arranque descarga el modelo, verifica el SHA-256 y carga.
