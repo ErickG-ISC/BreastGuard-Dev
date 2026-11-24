@@ -30,9 +30,11 @@ const TRAINING = {
   architecture: 'Arquitectura',
 };
 const SOURCE = { origin: 'Origen', license: 'Licencia', dataset: 'Datos' };
+
 const METRIC = {
   accuracy: 'Exactitud',
   recall_malignant: 'Sensibilidad en maligno',
+  auroc_malignant: 'AUROC maligno contra el resto',
   balanced_accuracy: 'Exactitud balanceada',
   auc: 'AUC',
   ece_before: 'Error de calibración (ECE) antes de calibrar',
@@ -147,6 +149,55 @@ function Metrics({ metrics, classes }) {
   );
 }
 
+// Evaluaciones medidas por el equipo (ficha, ADR 0017). Cada una dice si está verificada: una
+// evaluación sobre el conjunto de entrenamiento no es una estimación sobre datos nuevos.
+function Evaluations({ evaluations }) {
+  const external = evaluations.some((e) => e.kind === 'externa');
+  return (
+    <Section title="Evaluaciones del equipo de BreastGuard">
+      {external && (
+        <Alert severity="warning">
+          El desempeño cae fuera del hospital de entrenamiento. Es un prototipo educativo no validado
+          clínicamente.
+        </Alert>
+      )}
+      {evaluations.map((e) => (
+        <Stack key={e.dataset} spacing={0.5}>
+          <Typography variant="subtitle2" component="h3">
+            {e.dataset}
+          </Typography>
+          <Typography variant="body2" color={e.verified_by_team ? 'text.primary' : 'warning.main'}>
+            {e.verified_by_team
+              ? `Verificada por el equipo (${e.measured_by}${e.date ? `, ${e.date}` : ''}).`
+              : 'No verificada: no es una estimación sobre datos nuevos.'}
+          </Typography>
+          <Typography variant="body2">
+            {e.n} pacientes o imágenes
+            {Object.keys(e.per_class_counts || {}).length > 0 &&
+              ` (${Object.entries(e.per_class_counts)
+                .map(([c, n]) => `${n} ${CLASS[c]?.toLowerCase() ?? c}`)
+                .join(', ')})`}
+          </Typography>
+          <Stack component="ul" spacing={0.25} sx={{ m: 0, pl: 3 }}>
+            {Object.entries(e.metrics).map(([k, v]) => (
+              <Typography component="li" variant="body2" key={k}>
+                {label(METRIC, k)}: {value(v)}
+                {e.intervals_95?.[k] &&
+                  ` (IC 95 %: ${value(e.intervals_95[k][0])} – ${value(e.intervals_95[k][1])})`}
+              </Typography>
+            ))}
+          </Stack>
+          {e.notes && (
+            <Typography variant="body2" color="text.secondary">
+              {e.notes}
+            </Typography>
+          )}
+        </Stack>
+      ))}
+    </Section>
+  );
+}
+
 export default function AboutModel() {
   const [card, setCard] = useState(null);
   const [error, setError] = useState('');
@@ -209,6 +260,7 @@ export default function AboutModel() {
                   </Section>
                 )}
                 {card.metrics && <Metrics metrics={card.metrics} classes={card.classes} />}
+                {card.evaluations && <Evaluations evaluations={card.evaluations} />}
                 {card.limitations && (
                   <Section title="Limitaciones">
                     <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 3 }}>

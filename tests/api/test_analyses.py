@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import text
 
+from backend.app.ml.report import DISCLAIMER
 from backend.app.ml.service import InferenceService
 from backend.app.ml.settings import MLSettings
 from tests.helpers import auth_headers
@@ -47,8 +48,10 @@ class TestCrear:
 
         assert response.status_code == 201
         body = response.json()
-        assert body["status"] == "completed"
+        # Política "el modelo nunca tranquiliza": una predicción normal es no concluyente
+        assert body["status"] == "inconclusive"
         assert body["predicted_class"] == "normal"
+        assert "normal_not_validated" in body["quality_flags"]
         assert body["model_version"] == "fake-3c-1"
         assert body["report"]["disclaimer"].startswith("Herramienta de apoyo")
         assert "demo_notice" in body["report"]
@@ -270,3 +273,29 @@ class TestRevisionCU02:
         dump = " ".join(str(v) for r in audit for v in r).lower()
         for clinical in ("normal", "benigno", "maligno", "heatmaps", "images/", "confianza"):
             assert clinical not in dump
+
+
+def test_analisis_antiguo_sin_hallazgos_se_sigue_leyendo(client, ana, owner_engine):
+    """Compatibilidad: un análisis previo a la política (nivel no_findings) se lee igual."""
+    created = upload(client, ana).json()
+    old_report = {
+        "level": "no_findings",
+        "title": "El modelo no destacó hallazgos en esta imagen",
+        "summary": "sin hallazgos destacados",
+        "paragraphs": ["Texto antiguo."],
+        "recommendation": "Sigue con tu autoexploración.",
+        "confidence_words": "alta",
+        "disclaimer": DISCLAIMER,
+    }
+    with owner_engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE clinical.analyses SET status = 'completed', quality_flags = '[]'::jsonb, "
+                "report = CAST(:r AS jsonb) WHERE id = :i"
+            ),
+            {"r": __import__("json").dumps(old_report), "i": created["id"]},
+        )
+    response = client.get(f"{URL}/{created['id']}", headers=auth_headers(ana))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "completed" and body["report"]["level"] == "no_findings"

@@ -39,11 +39,14 @@
    | Al tamaño de la imagen (INTER_CUBIC, como el original) | máx. 4.9e-05 | ≤ 1e-3 |
 
    - **Por qué coinciden:** con `avgpool` (media de 7×7) y `Linear`, el gradiente de la logit c respecto a A_k es W[c,k]/49, igual en cada posición. Así, el Grad-CAM, ReLU(Σ_k (W[c,k]/49)·A_k), es el CAM dividido entre 49, y la normalización por el máximo cancela ese factor.
-   - **Pendiente:** la misma prueba con BUSI, cuando esté `ml/datos/busi/`.
+   - **Con imágenes reales** (780 de BUSI: 437 benignas, 210 malignas y 133 normales, sin máscaras), la misma clase en todas. Pero con el nivel por defecto de onnxruntime (`ORT_ENABLE_ALL`), 32 imágenes quedaban fuera de tolerancia (logits hasta 1.4e-03, CAM hasta 3.8e-04).
+   - **Causa:** las optimizaciones de disposición de ese nivel cambian el orden de las sumas en float32. Sin ellas, la diferencia contra PyTorch baja a 4.6e-05, y la de PyTorch float32 contra float64 es 9.7e-06.
+   - **Decisión:** `OnnxPredictor` usa **`ORT_ENABLE_EXTENDED`**. Con él, 0 de 780 imágenes fuera de tolerancia (logits 4.6e-05, probabilidades 1.5e-05, CAM 3.3e-05). Cuesta unos 24 ms más por análisis (29 → 53 ms con un hilo), y una prueba exige ese nivel.
+   - **BUS-BRA:** en las 8 imágenes, el original (su lectura y su `BUSIPredictor`) contra el ONNX con el preprocesamiento de BreastGuard difiere como máximo 5.3e-06.
 3. **Preprocesamiento del servidor idéntico bit a bit.**
    - `ml/preprocess.gray3_area_imagenet` replica el orden de las operaciones en float32 del origen.
    - El servidor usa **opencv-python-headless 4.14.0.94** (Apache 2.0, compatible con numpy 2), importado de forma diferida.
-   - **Prueba bloqueante** (`ml/check_preprocess_cv2.py`): tensores idénticos entre cv2 4.10 (origen) y 4.14 (servidor), 24 de 24, en Windows y en Linux con `requirements.txt`. Pendiente con BUSI.
+   - **Prueba bloqueante** (`ml/check_preprocess_cv2.py`): tensores idénticos entre cv2 4.10 (origen) y 4.14 (servidor), 804 de 804 (780 de BUSI y 24 sintéticas), en Linux con `requirements.txt`.
    - `PREPROCESSING_VERSION` pasa a 2. Los modos de la versión 1 no cambian (la huella del modelo demo lo comprueba).
 4. **Servicio por configuración, sin perfil nuevo.**
    - La ficha declara `"runtime": "onnx"` y `"output": "logits"`. `runtime.build_predictor` elige el motor.
@@ -86,6 +89,41 @@
     - sin calibración, solo ecografía y no validado para mastografía.
 
     El dice no se publica porque la segmentación no se porta. No se deduce ni se escribe ningún tamaño de prueba. Las métricas del equipo, con bootstrap, reemplazarán a las del origen solo cuando existan, y entonces `verified_by_team` pasará a `true` con el conjunto usado.
+
+## Evaluación externa y política "el modelo nunca tranquiliza" (Semana 6)
+- **Evaluación externa con BUS-BRA**, medida por el equipo:
+  - 1064 pacientes, una imagen por paciente (la primera por `ID`): 722 benignas y 342 malignas;
+  - maligno contra el resto, porque BUS-BRA no tiene clase normal.
+
+  | Métrica | Valor | IC 95 % bootstrap |
+  |---|---|---|
+  | Recall maligno | 0.228 | 0.181 – 0.275 |
+  | Especificidad | 0.902 | 0.880 – 0.924 |
+  | AUROC maligno | 0.679 | 0.645 – 0.711 |
+
+  En BUSI, posiblemente inflado: recall 0.93 y AUROC 0.98. **El desempeño cae fuera del hospital de entrenamiento.**
+
+  Con los umbrales vigentes, 160 de 342 cánceres salían como "normal" completado, sin ninguna marca. La caída se repite en los cuatro equipos.
+- **Política:** cuando la clase predicha es normal (`MLSettings.never_reassure_classes`), el resultado es **no concluyente** con la razón propia **`normal_not_validated`**, nunca "sin hallazgos". El texto dice que el modelo no puede descartar hallazgos y que se consulte a una médica o un médico.
+  - No cambia ningún otro umbral.
+  - La razón es texto libre en el contrato de marcas (JSONB y `list[str]` en el paquete compartido), así que no rompe la importación de paquetes.
+- **Compatibilidad:** los análisis anteriores conservan su nivel (`no_findings`) y su texto; el frontend los sigue mostrando. Ningún análisis nuevo puede quedar en `no_findings`.
+- **Efecto informativo de la política:** pasan a no concluyentes los resultados que antes eran "normal" completado.
+  - BUSI: 130 (120 normales, 10 benignos y 0 malignos).
+  - BUS-BRA: 525 (365 benignos y 160 malignos).
+- **Ficha `busi_efficientnet_b0_v1.1`**, con los mismos pesos y `artifact_version: busi_efficientnet_b0_v1`:
+  - agrega `evaluations`: la externa con `verified_by_team: true` y la de BUSI con `false`, porque no es una estimación sobre datos nuevos;
+  - dice que es un prototipo educativo no validado clínicamente;
+  - las métricas del origen siguen como reportadas y no verificadas.
+
+  "Acerca del modelo" las muestra desde la ficha.
+
+## Umbrales y textos (decisión del equipo, Semana 6)
+- **Los umbrales no cambian.** Los datos disponibles no sirven para ajustarlos: BUSI probablemente incluye imágenes del entrenamiento, y la prueba externa de BUS-BRA fueron 8 imágenes.
+- **Textos del resultado** (`ml/report.py`; los análisis previos conservan su texto):
+  - **normal:** desde la política anterior ya no hay "normal completado". Es no concluyente con `normal_not_validated`;
+  - **patrón benigno:** "compatible con una lesión benigna", no es un diagnóstico y debe interpretarlo una médica o un médico.
+- **"Acerca del modelo":** muestra las evaluaciones desde la ficha v1.1. La nota provisional de 8 imágenes se retiró.
 
 ## Entrega al despliegue
 - `upload_model.py --model-dir <carpeta con model.onnx y model_card.json>` sube al bucket privado, al prefijo `busi_efficientnet_b0_v1`, sin sobrescribir.

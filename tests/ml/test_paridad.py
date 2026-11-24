@@ -66,7 +66,8 @@ def test_el_modelo_reproduce_la_huella():
     from backend.app.ml.runtime import build_predictor
 
     card = ModelCard.load(Path(model_dir) / "model_card.json")
-    path = FIXTURES / f"parity_{card.model_version}.json"
+    # La huella es del ARCHIVO del modelo: varias fichas pueden usar los mismos pesos
+    path = FIXTURES / f"parity_{card.artifact_version}.json"
     if not path.exists():
         pytest.skip(f"Sin huella para {card.model_version}")
     fp = json.loads(path.read_text(encoding="utf-8"))

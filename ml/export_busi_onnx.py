@@ -49,7 +49,7 @@ def load_network(package: Path):
         raise SystemExit("El checkpoint no es el esperado (SHA-256 distinto): no se carga")
     # weights_only=True con torch >= 2.6 (en <= 2.5.1 existía un bypass, CVE-2025-32434)
     if tuple(int(x) for x in torch.__version__.split("+")[0].split(".")[:2]) < (2, 6):
-        raise SystemExit("Se requiere torch >= 2.6 para cargar con weights_only=True de forma segura")
+        raise SystemExit("Se requiere torch >= 2.6 para cargar con weights_only=True con seguridad")
     payload = torch.load(path, map_location="cpu", weights_only=True)
     net = BUSIClassifier(num_classes=3, pretrained=False)
     net.load_state_dict(payload["model_state_dict"], strict=True)

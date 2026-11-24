@@ -123,7 +123,7 @@ class TestCalidad:
             {"normal": 0.34, "benigno": 0.33, "maligno": 0.33}, np.zeros((1, 1, 1))
         )
         assert {"low_confidence", "high_uncertainty"} <= set(prediction_flags(uniform, SETTINGS))
-        clear = Prediction({"normal": 0.95, "benigno": 0.04, "maligno": 0.01}, np.zeros((1, 1, 1)))
+        clear = Prediction({"normal": 0.04, "benigno": 0.95, "maligno": 0.01}, np.zeros((1, 1, 1)))
         assert prediction_flags(clear, SETTINGS) == []
         assert normalized_entropy({"a": 0.5, "b": 0.5}) == pytest.approx(1.0)
 
@@ -134,7 +134,7 @@ class TestReporte:
         [
             ("maligno", 0.9, [], "attention"),
             ("benigno", 0.9, [], "benign_pattern"),
-            ("normal", 0.9, [], "no_findings"),
+            ("normal", 0.9, ["normal_not_validated"], "inconclusive"),
             ("normal", 0.4, ["low_confidence"], "inconclusive"),
         ],
     )
@@ -150,8 +150,43 @@ class TestReporte:
         if level == "no_findings":
             assert "no descarta" in text and "autoexploración" in text
 
+    def test_normal_nunca_tranquiliza(self):
+        """Política de la Semana 6 (BUS-BRA): una normal es NO concluyente, con razón propia."""
+        clear = Prediction({"normal": 0.98, "benigno": 0.01, "maligno": 0.01}, np.zeros((1, 1, 1)))
+        flags = prediction_flags(clear, SETTINGS)
+        assert flags == ["normal_not_validated"]
+        report = build_report("normal", 0.98, flags, is_demo=False, settings=SETTINGS)
+        text = " ".join([report["title"], *report["paragraphs"], report["recommendation"]]).lower()
+        assert report["level"] == "inconclusive"
+        assert "no puede descartar hallazgos" in text
+        assert "consulta a tu médica o médico" in text
+        assert "sin hallazgos" not in text and "no detectó hallazgos" not in text
+        assert report["summary"] == "el modelo no puede descartar hallazgos"
+        assert report["disclaimer"] == DISCLAIMER
+
+    def test_ninguna_combinacion_produce_sin_hallazgos(self):
+        for confidence in (0.4, 0.7, 0.99):
+            for flags in ([], ["low_confidence"], ["normal_not_validated"]):
+                report = build_report("normal", confidence, flags, False, SETTINGS)
+                assert report["level"] == "inconclusive"
+
+    def test_clase_desconocida_no_se_presenta_como_resultado(self):
+        """Falla cerrado de forma controlada: no concluyente, nunca un 500 ni "sin hallazgos"."""
+        report = build_report("otra", 0.9, [], False, SETTINGS)
+        assert report["level"] == "inconclusive"
+        assert "consulta a tu médica o médico" in report["recommendation"].lower()
+
+    def test_texto_patron_benigno(self):
+        report = build_report("benigno", 0.95, [], is_demo=False, settings=SETTINGS)
+        text = " ".join([report["title"], *report["paragraphs"], report["recommendation"]]).lower()
+        assert report["level"] == "benign_pattern"
+        assert "compatible con una lesión benigna" in text
+        assert "no es un diagnóstico" in text
+        assert "debe interpretarlo una médica o un médico" in text
+        assert report["summary"] == "patrón compatible con una lesión benigna"
+
     def test_confianza_baja_recomienda_consultar(self):
-        report = build_report("normal", 0.55, [], is_demo=False, settings=SETTINGS)
+        report = build_report("benigno", 0.55, [], is_demo=False, settings=SETTINGS)
         assert report["confidence_words"] == "baja"
         assert report["recommendation"].startswith("La confianza es baja: consulta")
 

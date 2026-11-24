@@ -236,3 +236,63 @@ def test_ficha_oficial_del_modelo_busi():
     # El tamaño de la prueba del origen es DESCONOCIDO: se dice así y no se deduce ni se inventa
     assert "se desconocen la partición y el tamaño" in view["metrics"]["notes"].lower()
     assert not {"n", "support", "test_size", "test_set"} & set(view["metrics"])
+
+
+def test_ficha_v11_con_evaluacion_externa():
+    """busi_efficientnet_b0_v1.1: mismos pesos, evaluación externa verificada por el equipo."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "ml" / "cards" / "busi_efficientnet_b0_v1.1.json"
+    card = ModelCard.from_dict(json.loads(path.read_text(encoding="utf-8")))
+    view = card.public_view()
+    assert card.model_version == "busi_efficientnet_b0_v1.1"
+    assert card.artifact_version == "busi_efficientnet_b0_v1"  # el mismo .onnx
+    external, internal = view["evaluations"]
+    assert external["kind"] == "externa" and external["verified_by_team"] is True
+    assert external["n"] == 1064
+    assert external["per_class_counts"] == {"benigno": 722, "maligno": 342}
+    assert external["metrics"] == {
+        "recall_malignant": 0.228,
+        "specificity": 0.902,
+        "auroc_malignant": 0.679,
+    }
+    assert external["intervals_95"]["recall_malignant"] == [0.181, 0.275]
+    assert internal["verified_by_team"] is False
+    assert "no es una estimación sobre datos nuevos" in internal["notes"]
+    # Las métricas del origen siguen sin verificar; solo la evaluación externa lo está
+    assert view["metrics"]["verified_by_team"] is False
+    assert "no validado clínicamente" in " ".join(view["limitations"]).lower()
+
+
+class TestEvaluaciones:
+    BASE_EVAL = {
+        "dataset": "X",
+        "kind": "externa",
+        "measured_by": "Equipo",
+        "verified_by_team": True,
+        "n": 10,
+        "metrics": {"recall_malignant": 0.5},
+        "intervals_95": {"recall_malignant": [0.2, 0.8]},
+    }
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"kind": "otra"},
+            {"verified_by_team": "si"},
+            {"intervals_95": {"recall_malignant": [0.8, 0.2]}},  # bajo > alto
+            {"intervals_95": {"auc": [0.1, 0.2]}},  # intervalo sin métrica
+            {"metrics": {"recall_malignant": "alta"}},
+            {"per_class_counts": {"tumor": 3}},
+            {"url": "https://x"},  # clave no permitida
+        ],
+    )
+    def test_evaluacion_invalida_no_carga(self, change):
+        with pytest.raises(ModelCardError):
+            card(evaluations=[{**self.BASE_EVAL, **change}])
+
+    def test_artifact_version_invalida(self):
+        with pytest.raises(ModelCardError):
+            card(artifact_version="../x")
+        assert card().artifact_version == "real-1"  # por defecto, la versión de la ficha

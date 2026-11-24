@@ -129,6 +129,17 @@ class TestContrato:
 
 
 @requires_ort
+def test_nivel_de_optimizacion_es_extended(tmp_path):
+    """ORT_ENABLE_ALL rompía la equivalencia con PyTorch en 32 de 780 imágenes de BUSI (logits
+    hasta 1.4e-3); EXTENDED la cumple en las 780 (ADR 0017). No subirlo sin repetir la prueba."""
+    import onnxruntime as ort
+
+    predictor = predictor_for(tiny_dir(tmp_path))
+    level = predictor._session.get_session_options().graph_optimization_level
+    assert level == ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
+
+
+@requires_ort
 class TestFallaCerrada:
     def test_archivo_alterado_no_carga(self, tmp_path, monkeypatch):
         from backend.app.ml.loader import ModelUnavailableError, load_predictor
@@ -183,3 +194,15 @@ def test_modelo_real_busi():
     assert set(prediction.probabilities) == {"normal", "benigno", "maligno"}
     assert sum(prediction.probabilities.values()) == pytest.approx(1.0, abs=1e-5)
     assert generate_heatmap(ultrasound(), predictor).cam.shape == (7, 7)
+
+
+@requires_ort
+def test_ficha_nueva_con_el_mismo_archivo(tmp_path):
+    """Otra versión de ficha (artifact_version) usa el mismo .onnx sin reexportarlo."""
+    ok = tiny_dir(tmp_path / "a", model_version="tiny-onnx-1.1", artifact_version="tiny-onnx-1")
+    assert predictor_for(ok).card.model_version == "tiny-onnx-1.1"
+    from backend.app.ml.runtime import ModelContractError
+
+    wrong = tiny_dir(tmp_path / "b", model_version="tiny-onnx-1.1", artifact_version="otro")
+    with pytest.raises(ModelContractError):
+        predictor_for(wrong)

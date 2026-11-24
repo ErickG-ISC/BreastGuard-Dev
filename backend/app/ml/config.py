@@ -187,6 +187,93 @@ def _source(data) -> dict | None:
     return {str(k): _text(v, f"source.{k}") for k, v in data.items()}
 
 
+def _artifact_version(value, model_version: str) -> str:
+    if value is None:
+        return model_version
+    if not isinstance(value, str) or not MODEL_VERSION.match(value):
+        raise ModelCardError("artifact_version inválida (letras, números, '.', '-', '_')")
+    return value
+
+
+MAX_EVALUATIONS = 5
+EVALUATION_KINDS = ("externa", "interna")
+
+
+def _evaluations(data) -> tuple[dict, ...]:
+    """Evaluaciones medidas por el equipo (ADR 0017). Cada una dice si está verificada.
+
+    {"dataset": texto, "kind": "externa"|"interna", "measured_by": texto, "date": texto,
+     "verified_by_team": bool, "n": número, "per_class_counts": {clase: número},
+     "metrics": {clave: número}, "intervals_95": {clave: [bajo, alto]}, "notes": texto}
+    """
+    if data is None:
+        return ()
+    if not isinstance(data, list) or len(data) > MAX_EVALUATIONS:
+        raise ModelCardError(f"evaluations debe ser una lista de hasta {MAX_EVALUATIONS}")
+    out = []
+    for item in data:
+        if not isinstance(item, dict):
+            raise ModelCardError("cada evaluación debe ser un objeto")
+        _keys(item, "evaluations")
+        allowed = {
+            "dataset",
+            "kind",
+            "measured_by",
+            "date",
+            "verified_by_team",
+            "n",
+            "per_class_counts",
+            "metrics",
+            "intervals_95",
+            "notes",
+        }
+        if set(item) - allowed:
+            raise ModelCardError(f"evaluations: claves no permitidas {sorted(set(item) - allowed)}")
+        if item.get("kind") not in EVALUATION_KINDS:
+            raise ModelCardError("evaluations.kind debe ser externa o interna")
+        if not isinstance(item.get("verified_by_team"), bool):
+            raise ModelCardError("evaluations.verified_by_team debe ser true o false")
+        metrics = item.get("metrics") or {}
+        intervals = item.get("intervals_95") or {}
+        counts = item.get("per_class_counts") or {}
+        for field, mapping in (
+            ("metrics", metrics),
+            ("intervals_95", intervals),
+            ("per_class_counts", counts),
+        ):
+            if not isinstance(mapping, dict):
+                raise ModelCardError(f"evaluations.{field} debe ser un objeto")
+            _keys(mapping, f"evaluations.{field}")
+        clean_intervals = {}
+        for key, pair in intervals.items():
+            if not isinstance(pair, list) or len(pair) != 2:
+                raise ModelCardError("evaluations.intervals_95 debe tener pares [bajo, alto]")
+            low, high = (_number(v, f"evaluations.intervals_95.{key}") for v in pair)
+            if low > high or key not in metrics:
+                raise ModelCardError("evaluations.intervals_95: intervalo inválido o sin métrica")
+            clean_intervals[key] = [low, high]
+        out.append(
+            {
+                "dataset": _text(item.get("dataset"), "evaluations.dataset"),
+                "kind": item["kind"],
+                "measured_by": _text(item.get("measured_by"), "evaluations.measured_by"),
+                "date": _optional_text(item.get("date"), "evaluations.date"),
+                "verified_by_team": item["verified_by_team"],
+                "n": int(_number(item.get("n"), "evaluations.n")),
+                "per_class_counts": {
+                    _canonical(c, "evaluations.per_class_counts"): int(_number(v, "evaluations.n"))
+                    for c, v in counts.items()
+                },
+                "metrics": {
+                    str(k): _number(v, f"evaluations.metrics.{k}") for k, v in metrics.items()
+                },
+                "intervals_95": clean_intervals,
+                "notes": _optional_text(item.get("notes"), "evaluations.notes"),
+            }
+        )
+    return tuple(out)
+
+
 def _thresholds(data) -> dict | None:
     if data is None:
         return None
@@ -222,6 +309,10 @@ class ModelCard:
     source_classes: tuple[str, ...] = ()
     source: dict | None = None
     trained_at: str | None = None
+    # Versión del ARCHIVO del modelo (metadatos del .onnx). Por defecto, model_version. Permite
+    # publicar una ficha nueva (otra model_version) con los mismos pesos sin reexportar (ADR 0017)
+    artifact_version: str | None = None
+    evaluations: tuple[dict, ...] = ()
 
     @property
     def required_files(self) -> tuple[str, ...]:
@@ -271,6 +362,8 @@ class ModelCard:
             source_classes=tuple(str(name).lower() for name in data["classes"]),
             source=_source(data.get("source")),
             trained_at=_optional_text(data.get("trained_at"), "trained_at"),
+            artifact_version=_artifact_version(data.get("artifact_version"), model_version),
+            evaluations=_evaluations(data.get("evaluations")),
             model_version=model_version,
             is_demo=is_demo,
             classes=classes,
@@ -315,6 +408,7 @@ class ModelCard:
             "intended_use": self.intended_use,
             "source": self.source,
             "trained_at": self.trained_at,
+            "evaluations": list(self.evaluations) or None,
             "training": self.training,
             "metrics": self.metrics,
             "limitations": list(self.limitations) or None,

@@ -56,6 +56,11 @@ def normalized_entropy(probabilities: dict[str, float]) -> float:
     return entropy / math.log(len(probabilities))
 
 
+# Razón de "no concluyente" cuando la clase predicha es normal: el modelo no está validado para
+# descartar hallazgos (política "el modelo nunca tranquiliza", ADR 0017)
+NORMAL_NOT_VALIDATED = "normal_not_validated"
+
+
 def prediction_flags(prediction: Prediction, settings: MLSettings) -> list[str]:
     """Marcas que vuelven el resultado NO CONCLUYENTE (se recomienda consultar)."""
     values = list(prediction.probabilities.values())
@@ -75,4 +80,6 @@ def prediction_flags(prediction: Prediction, settings: MLSettings) -> list[str]:
         flags.append("low_confidence")
     if normalized_entropy(prediction.probabilities) > settings.max_normalized_entropy:
         flags.append("high_uncertainty")
+    if prediction.predicted_class in settings.never_reassure_classes:
+        flags.append(NORMAL_NOT_VALIDATED)
     return flags

@@ -225,3 +225,37 @@ def test_e_la_medica_descarga_pdf_y_hl7(stack, new_page):
         page.get_by_role("button", name="Descargar HL7").click()
     assert hl7.value.suggested_filename.endswith(".hl7")
     assert open(hl7.value.path(), "rb").read().startswith(b"MSH|^~\&|")
+
+
+def test_f_acerca_del_modelo_busi(stack, new_page):
+    """Con la ficha del modelo BUSI: origen por confirmar, métricas no verificadas y desempeño
+    externo no demostrado (Semana 6), a 390 px."""
+    import json
+    from pathlib import Path
+
+    from backend.app.ml.config import ModelCard
+
+    cards = Path(__file__).resolve().parents[1] / "ml" / "cards"
+    card_path = cards / "busi_efficientnet_b0_v1.1.json"
+    original = stack.predictor.card
+    stack.predictor.card = ModelCard.from_dict(json.loads(card_path.read_text(encoding="utf-8")))
+    try:
+        page = new_page(390, 844)
+        page.goto(f"{WEB}/acerca-del-modelo")
+        expect(page.get_by_text("Versión: busi_efficientnet_b0_v1.1")).to_be_visible()
+        expect(page.get_by_text("No verificado por el equipo de BreastGuard.")).to_be_visible()
+        expect(page.get_by_text("[confirmar autoría y licencia]").first).to_be_visible()
+        heading = "Evaluaciones del equipo de BreastGuard"
+        expect(page.get_by_role("heading", name=heading)).to_be_visible()
+        alert = "El desempeño cae fuera del hospital de entrenamiento. Es un prototipo educativo"
+        expect(page.get_by_role("alert").filter(has_text=alert)).to_be_visible()
+        expect(page.get_by_text("BUS-BRA (prueba externa)")).to_be_visible()
+        expect(
+            page.get_by_text("Sensibilidad en maligno: 0.228 (IC 95 %: 0.181 – 0.275)")
+        ).to_be_visible()
+        expect(
+            page.get_by_text("No verificada: no es una estimación sobre datos nuevos.")
+        ).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    finally:
+        stack.predictor.card = original

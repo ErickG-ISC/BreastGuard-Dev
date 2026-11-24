@@ -95,7 +95,7 @@ class TestFlujoCompleto:
         # 3) Subida de la ecografía sintética en escala de grises
         created = post_analysis(client, headers)
         analysis_id = created["id"]
-        assert created["status"] == "completed"
+        assert created["status"] == "inconclusive"  # normal: nunca "sin hallazgos"
         b2c_objects = {k for k in storage.objects if k.startswith("b2c/")}
         assert {p.split("/")[1] for p in b2c_objects} == {"images", "heatmaps"}
         image_path = next(p for p in b2c_objects if "/images/" in p)
