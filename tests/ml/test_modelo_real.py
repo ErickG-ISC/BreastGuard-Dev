@@ -23,6 +23,9 @@ MODEL_DIR = os.environ.get("BREASTGUARD_TEST_MODEL_DIR")
 def model_dir() -> Path:
     if not MODEL_DIR or not (Path(MODEL_DIR) / "model_card.json").exists():
         pytest.skip("Sin modelo exportado (BREASTGUARD_TEST_MODEL_DIR)")
+    if ModelCard.load(Path(MODEL_DIR) / "model_card.json").runtime != "litert":
+        # Estas pruebas son del modelo LiteRT/Keras; el ONNX tiene las suyas (test_onnx.py)
+        pytest.skip("El modelo de BREASTGUARD_TEST_MODEL_DIR no es LiteRT")
     return Path(MODEL_DIR)
 
 
