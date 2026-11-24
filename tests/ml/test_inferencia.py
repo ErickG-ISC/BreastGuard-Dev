@@ -150,6 +150,26 @@ class TestReporte:
         if level == "no_findings":
             assert "no descarta" in text and "autoexploración" in text
 
+    def test_texto_normal_completado(self):
+        """Semana 6: 'sin hallazgos sospechosos' no descarta cáncer y advierte del dominio."""
+        report = build_report("normal", 0.95, [], is_demo=False, settings=SETTINGS)
+        text = " ".join([report["title"], *report["paragraphs"], report["recommendation"]]).lower()
+        assert report["level"] == "no_findings"
+        assert "no detectó hallazgos sospechosos" in text
+        assert "no descarta el cáncer" in text
+        assert "un solo hospital" in text and "otros equipos" in text
+        assert "consulta a tu médica o médico" in text
+        assert report["summary"] == "sin hallazgos sospechosos detectados por el modelo"
+
+    def test_texto_patron_benigno(self):
+        report = build_report("benigno", 0.95, [], is_demo=False, settings=SETTINGS)
+        text = " ".join([report["title"], *report["paragraphs"], report["recommendation"]]).lower()
+        assert report["level"] == "benign_pattern"
+        assert "compatible con una lesión benigna" in text
+        assert "no es un diagnóstico" in text
+        assert "debe interpretarlo una médica o un médico" in text
+        assert report["summary"] == "patrón compatible con una lesión benigna"
+
     def test_confianza_baja_recomienda_consultar(self):
         report = build_report("normal", 0.55, [], is_demo=False, settings=SETTINGS)
         assert report["confidence_words"] == "baja"

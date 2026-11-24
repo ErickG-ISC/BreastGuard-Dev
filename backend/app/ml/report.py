@@ -12,8 +12,8 @@ DEMO_NOTICE = (
     "ninguna validez. Sirve solo para probar la aplicación."
 )
 CLASS_LABELS = {
-    "normal": "sin hallazgos destacados",
-    "benigno": "hallazgo de aspecto benigno",
+    "normal": "sin hallazgos sospechosos detectados por el modelo",
+    "benigno": "patrón compatible con una lesión benigna",
     "maligno": "hallazgo que conviene revisar",
 }
 
@@ -67,28 +67,30 @@ def build_report(
         )
     elif predicted_class == "benigno":
         level = "benign_pattern"
-        title = "El modelo estimó un patrón de aspecto benigno"
+        title = "El modelo encontró un patrón compatible con una lesión benigna"
         body = [
-            "El modelo estimó que la imagen se parece a hallazgos de aspecto benigno. Esto no es "
-            "un diagnóstico y no sustituye la valoración de un profesional.",
+            "El modelo encontró en la imagen un patrón compatible con una lesión benigna. No es un "
+            "diagnóstico: este resultado debe interpretarlo una médica o un médico.",
             confidence_text,
             "El mapa de calor muestra las zonas en las que se fijó el modelo.",
         ]
         recommendation = (
-            "Comenta este resultado con tu médica o médico en tu próxima consulta, sobre todo si "
+            "Lleva este resultado a tu médica o médico para que lo interprete, sobre todo si "
             "notas algún cambio."
         )
     else:
         level = "no_findings"
-        title = "El modelo no destacó hallazgos en esta imagen"
+        title = "El modelo no detectó hallazgos sospechosos en esta imagen"
         body = [
-            "El modelo no encontró patrones destacados en esta imagen. Esto no descarta nada: "
-            "ninguna herramienta automática puede asegurar que no haya un problema.",
+            "El modelo no detectó hallazgos sospechosos en esta imagen. Esto no descarta el cáncer "
+            "de mama: ninguna herramienta automática puede asegurar que no haya un problema.",
+            "El modelo se entrenó con imágenes de un solo hospital y puede equivocarse con "
+            "imágenes de otros equipos o centros.",
             confidence_text,
         ]
         recommendation = (
-            "Sigue con tu autoexploración mensual y tus revisiones periódicas. Si notas cualquier "
-            "cambio, consulta a tu médica o médico."
+            "Si tienes dudas o notas algún cambio, consulta a tu médica o médico. Sigue con tu "
+            "autoexploración mensual y tus revisiones periódicas."
         )
     if words == "baja" and level != "inconclusive":
         recommendation = "La confianza es baja: consulta a tu médica o médico. " + recommendation
