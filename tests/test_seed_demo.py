@@ -218,3 +218,10 @@ def test_sin_destino_no_hace_nada(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["seed_demo", "--doctor-account"])
     assert seed_demo.main() == 1
     assert "--target" in capsys.readouterr().err
+
+
+def test_env_file_se_lee_de_los_argumentos():
+    """--env-file se carga antes de importar la app; aquí solo se comprueba el análisis."""
+    assert seed_demo._env_file_from_argv(["x", "--env-file", "a/.env"]) == seed_demo.Path("a/.env")
+    assert seed_demo._env_file_from_argv(["x", "--env-file=b.env"]) == seed_demo.Path("b.env")
+    assert seed_demo._env_file_from_argv(["x", "--doctor-account"]) is None

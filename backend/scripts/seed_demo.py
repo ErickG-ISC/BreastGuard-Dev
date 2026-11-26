@@ -43,7 +43,21 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+
+def _env_file_from_argv(argv: list[str]) -> Path | None:
+    """--env-file se carga ANTES de importar la app (que lee SECRET_KEY al importarse)."""
+    for index, arg in enumerate(argv):
+        if arg == "--env-file" and index + 1 < len(argv):
+            return Path(argv[index + 1])
+        if arg.startswith("--env-file="):
+            return Path(arg.split("=", 1)[1])
+    return None
+
+
 load_dotenv()
+_EARLY_ENV_FILE = _env_file_from_argv(sys.argv) if __name__ == "__main__" else None
+if _EARLY_ENV_FILE is not None and _EARLY_ENV_FILE.is_file():
+    load_dotenv(_EARLY_ENV_FILE, override=True)
 
 from sqlalchemy import Engine, create_engine, func, select  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
