@@ -13,20 +13,39 @@ Uso, desde la raíz del repo (contra la base de DESARROLLO):
   Sin imágenes (un análisis requeriría Storage y el modelo).
 
 --clean reutiliza purge_tenant (rol dueño de DATABASE_URL) y solo acepta slugs `demo-…`: no
-puede tocar ningún otro tenant.
+puede tocar ningún otro tenant. También borra el archivo local de credenciales del tenant.
+
+Cuenta de MÉDICO DE PRUEBA para las demos (docs/tutorial-usuarios-y-tenants.md):
+    python -m backend.scripts.seed_demo --doctor-account --target local|despliegue
+                                        [--slug demo-clinica] [--rotate] [--env-file RUTA]
+- Crea el tenant demo si no existe (como --create) y activa a la "Dra. Demo Uno"
+  (`<slug>-doctor-1@example.com`) con el MISMO servicio que la app (`invitations.issue` +
+  `invitations.accept`, la contraseña validada con el esquema de la API). Es responsable de las
+  cinco pacientes sintéticas; el "Dr. Demo Dos" no tiene ninguna.
+- Contraseña aleatoria (24 caracteres) o la de DEMO_DOCTOR_PASSWORD (mínimo 16). Se imprime UNA
+  vez y se guarda en `demo-credenciales/<slug>-medico.txt`, que debe estar ignorado por git: si
+  `git check-ignore` no lo confirma, no se toca nada.
+- Idempotente: si la cuenta ya tiene contraseña, no la cambia; `--rotate` la cambia por el camino
+  de "Restablecer acceso" (cierra sus sesiones).
+- `--target local` exige que la base sea localhost; `--target despliegue` muestra la base de
+  destino (sin contraseñas) y pide teclear el slug para confirmar.
 """
 
 import argparse
+import os
+import secrets
+import subprocess
 import sys
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from sqlalchemy import Engine, create_engine, select  # noqa: E402
+from sqlalchemy import Engine, create_engine, func, select  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from backend.app.content.questionnaire import QUESTIONNAIRE_VERSION, AnswersV1  # noqa: E402
@@ -40,11 +59,18 @@ from backend.app.models.clinical import (  # noqa: E402
     SymptomEntry,
 )
 from backend.app.models.control import Tenant, User  # noqa: E402
+from backend.app.schemas.tenants import InvitationAcceptIn  # noqa: E402
 from backend.app.services import admin_events, audit, invitations  # noqa: E402
 from backend.scripts.demo_env import require_development  # noqa: E402
 from backend.scripts.purge_tenant import PurgeSummary, purge_tenant  # noqa: E402
 
 DEMO_PREFIX = "demo-"
+REPO = Path(__file__).resolve().parents[2]
+CREDENTIALS_DIR = REPO / "demo-credenciales"  # ignorado por git (.gitignore)
+DOCTOR_INDEX = 1  # posición de la "Dra. Demo Uno" en STAFF: la responsable de las pacientes
+PASSWORD_ENV = "DEMO_DOCTOR_PASSWORD"
+PASSWORD_MIN = 16
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 STAFF = (
     ("tenant_admin", "Administración Demo"),
     ("doctor", "Dra. Demo Uno"),
@@ -207,22 +233,195 @@ def create_demo(
 def clean_demo(engine: Engine, slug: str = "demo-clinica") -> PurgeSummary:
     require_development()
     _check_slug(slug)
-    return purge_tenant(engine, slug)
+    summary = purge_tenant(engine, slug)
+    credentials_path(slug).unlink(missing_ok=True)  # la cuenta ya no existe
+    return summary
+
+
+# --- Cuenta de médico de prueba ------------------------------------------------------------
+@dataclass
+class DoctorAccount:
+    email: str
+    slug: str
+    password: str | None  # None: ya existía y no se cambió
+    created_tenant: bool
+    path: Path
+
+
+def doctor_email(slug: str) -> str:
+    return f"{slug}-doctor-{DOCTOR_INDEX}@example.com"
+
+
+def credentials_path(slug: str) -> Path:
+    return CREDENTIALS_DIR / f"{slug}-medico.txt"
+
+
+def ensure_ignored(path: Path) -> None:
+    """Se niega a escribir credenciales en un archivo que git podría subir."""
+    try:
+        result = subprocess.run(
+            ["git", "check-ignore", "-q", str(path)], cwd=REPO, capture_output=True, check=False
+        )
+    except FileNotFoundError:
+        raise DemoError("No se encontró git para comprobar que el archivo está ignorado") from None
+    if result.returncode != 0:
+        raise DemoError(f"{path.relative_to(REPO)} no está ignorado por git: no se escribe")
+
+
+def new_password() -> str:
+    chosen = os.environ.get(PASSWORD_ENV)
+    if chosen is not None:
+        if len(chosen) < PASSWORD_MIN:
+            raise DemoError(f"{PASSWORD_ENV} debe tener al menos {PASSWORD_MIN} caracteres")
+        return chosen
+    return secrets.token_urlsafe(18)  # 24 caracteres
+
+
+def check_target(target: str) -> str:
+    """Comprueba que la base (la del dueño y la de app_user) es la del destino pedido.
+
+    Devuelve una descripción de la base SIN contraseñas, para mostrarla antes de confirmar.
+    """
+    from sqlalchemy.engine import make_url
+
+    from backend.app.db import app_database_url
+    from backend.scripts.demo_env import database_ref
+
+    hosts = {make_url(os.environ["DATABASE_URL"]).host, app_database_url().host}
+    local = hosts <= LOCAL_HOSTS
+    if target == "local" and not local:
+        raise DemoError("--target local, pero la base no es localhost: no se toca nada")
+    if target == "despliegue" and local:
+        raise DemoError("--target despliegue, pero la base es localhost: usa --target local")
+    owner = make_url(os.environ["DATABASE_URL"])
+    return f"{owner.host}:{owner.port}/{owner.database} (ref {database_ref()})"
+
+
+def ensure_doctor_account(
+    slug: str = "demo-clinica",
+    *,
+    rotate: bool = False,
+    name: str = "Clínica de Demostración",
+    admin_email: str | None = None,
+) -> DoctorAccount:
+    """Crea (o reutiliza) el tenant demo y deja ACTIVA a su médica de prueba.
+
+    Idempotente: si ya tiene contraseña, no la cambia salvo con `rotate`. La contraseña se fija
+    con el mismo servicio que `POST /auth/invitations/accept`.
+    """
+    require_development()
+    _check_slug(slug)
+    path = credentials_path(slug)
+    ensure_ignored(path)  # antes de cambiar nada
+
+    with new_session() as db:
+        exists = db.scalars(select(Tenant.id).where(Tenant.slug == slug)).first() is not None
+    created = False
+    if not exists:
+        create_demo(slug, admin_email, name)
+        created = True
+
+    email = doctor_email(slug)
+    with new_session() as db:
+        row = db.execute(
+            select(User, Tenant)
+            .join(Tenant, Tenant.id == User.tenant_id)
+            .where(Tenant.slug == slug, func.lower(User.email) == email, User.role == "doctor")
+            .with_for_update(of=User)
+        ).first()
+        if row is None:
+            raise DemoError(
+                f"El tenant {slug!r} no tiene a la médica de prueba {email}; límpialo con --clean "
+                "y vuelve a crearlo"
+            )
+        user, tenant = row
+        if not user.is_active or not tenant.is_active:
+            raise DemoError(
+                "La cuenta o el tenant demo están desactivados (p. ej. por demo_credentials "
+                "--lock); reactívalos desde la administración o límpialo con --clean"
+            )
+        if user.hashed_password is not None and not rotate:
+            return DoctorAccount(email, slug, None, created, path)
+
+        password = new_password()
+        purpose = "invite"
+        if user.hashed_password is not None:  # --rotate: el camino de "Restablecer acceso"
+            now = datetime.now(UTC)
+            user.hashed_password = None
+            user.sessions_valid_after = now
+            user.updated_at = now
+            purpose = "reset"
+            _event(db, "user.access_reset", tenant.id, "user", user.id)
+        token = invitations.issue(db, user, purpose, None)
+        data = InvitationAcceptIn(token=token, password=password)  # validación de la API
+        invitations.accept(db, data.token, data.password, None)  # hace commit
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "# Cuenta de médico de PRUEBA (datos sintéticos). Archivo local: nunca lo subas.\n"
+        f"tenant={slug}\ncorreo={email}\ncontrasena={password}\n"
+        f"emitida={datetime.now(UTC).isoformat(timespec='seconds')}\n",
+        encoding="utf-8",
+    )
+    try:
+        path.chmod(0o600)
+    except OSError:  # en Windows no aplica
+        pass
+    return DoctorAccount(email, slug, password, created, path)
+
+
+def _doctor_account(args) -> int:
+    where = check_target(args.target)
+    print(f"Base de destino: {where}")
+    if args.target == "despliegue":
+        typed = input(
+            f"Se creará o activará la médica de prueba del tenant {args.slug!r} en ESA base. "
+            "Escribe el slug para confirmar: "
+        )
+        if typed.strip() != args.slug:
+            print("Confirmación incorrecta; no se cambió nada.", file=sys.stderr)
+            return 1
+    account = ensure_doctor_account(
+        args.slug, rotate=args.rotate, name=args.name, admin_email=args.admin_email
+    )
+    if account.created_tenant:
+        print(f"Tenant de demostración creado: {args.slug} (el resto del personal sigue invitado)")
+    if account.password is None:
+        print(f"La médica de prueba {account.email} ya tiene contraseña: no se cambió.")
+        print(f"Está en {account.path} (si lo borraste, usa --rotate para emitir otra).")
+        return 0
+    print("Médica de prueba lista (la contraseña se muestra UNA vez; no la pegues en el repo):")
+    print(f"  correo:     {account.email}")
+    print(f"  contraseña: {account.password}")
+    print(f"  guardada en {account.path} (ignorado por git)")
+    return 0
 
 
 def main() -> int:
-    import os
-
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--create", action="store_true")
     action.add_argument("--clean", action="store_true")
+    action.add_argument("--doctor-account", action="store_true", help="Médica de prueba activa")
     parser.add_argument("--slug", default="demo-clinica")
     parser.add_argument("--name", default="Clínica de Demostración", help="Nombre visible")
     parser.add_argument("--admin-email", help="Correo del tenant_admin (p. ej. el tuyo)")
+    parser.add_argument("--target", choices=["local", "despliegue"], help="Con --doctor-account")
+    parser.add_argument("--rotate", action="store_true", help="Cambia la contraseña existente")
+    parser.add_argument("--env-file", type=Path, help="Otro archivo de variables (p. ej. local)")
     args = parser.parse_args()
+    if args.env_file:
+        if not args.env_file.is_file():
+            print(f"No existe {args.env_file}", file=sys.stderr)
+            return 1
+        load_dotenv(args.env_file, override=True)
+    if args.doctor_account and not args.target:
+        print("--doctor-account necesita --target local o --target despliegue", file=sys.stderr)
+        return 1
 
     try:
+        if args.doctor_account:
+            return _doctor_account(args)
         if args.create:
             result = create_demo(args.slug, args.admin_email, args.name)
             print(f"Tenant de demostración creado: {args.slug} ({result.tenant_id})")
