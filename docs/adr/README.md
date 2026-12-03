@@ -21,6 +21,7 @@ Cada ADR registra una decisión en pocas líneas: el contexto, la decisión y su
 | [0015](0015-reportes-pdf-y-hl7.md) | Reportes PDF y HL7 v2 simulado (CU-10) | 5 |
 | [0016](0016-despliegue-estable-y-endurecimiento.md) | Despliegue estable y endurecimiento | 5 |
 | [0017](0017-modelo-busi-onnx.md) | Modelo de ecografía BUSI de Onco AI, de PyTorch a ONNX | 6 |
+| [0018](0018-fine-tuning-busbra.md) | Fine-tuning con BUS-BRA (`busi_busbra_ft_v1`): partición, prueba de un solo uso y límites | 6 |
 
 Documentos relacionados: [arquitectura de multitenencia](../arquitectura-multitenencia.md),
 [despliegue](../despliegue.md), [migración de hosting](../migracion-hosting.md),

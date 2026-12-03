@@ -1,7 +1,9 @@
 # Integración de un modelo
 
 Cómo se cambia el modelo de BreastGuard **sin tocar rutas, esquemas ni pantallas**. Decisiones
-en los ADR 0006, 0013, 0014 y 0017. El modelo vigente es `busi_efficientnet_b0_v1` (ONNX).
+en los ADR 0006, 0013, 0014, 0017 y 0018. El modelo propuesto es `busi_busbra_ft_v1` (ONNX): el
+fine-tuning con BUSI y BUS-BRA (ADR 0018). El anterior, `busi_efficientnet_b0_v1.1`, sigue en el
+bucket para volver atrás.
 
 ## Reglas
 - **Los pesos (`.pt`, `.onnx`, `.tflite`…) nunca van al repositorio.** Viven fuera de git (`ml/candidato/`, ignorado) y se entregan al despliegue por el **bucket privado** `ml-models`.
@@ -46,17 +48,30 @@ Si el origen o las métricas no se conocen, la página "Acerca del modelo" muest
 1. **Conversión** (si viene de PyTorch), en Docker con `ml/requirements-ml.txt` y torch:
    ```
    python ml/export_busi_onnx.py --package ml/candidato/busi_standalone --out ml/candidato/out
+   # Un checkpoint propio (fine-tuning, ADR 0018): misma arquitectura del paquete, otros pesos
+   python ml/export_busi_onnx.py --package ml/candidato/busi_standalone --version busi_busbra_ft_v1 \
+       --checkpoint ml/candidato/finetune/busi_busbra_ft_v1.pt --out ml/candidato/out_ft
    ```
-   Carga siempre con `weights_only=True`. Produce `model.onnx` y `export_meta.json` con el SHA-256.
+   - Carga siempre con `weights_only=True`. Produce `model.onnx` y `export_meta.json` con el SHA-256.
+   - Solo carga checkpoints **registrados** en `CHECKPOINTS` con su SHA-256. Antes de registrar uno, se revisan con `pickletools` las referencias de su pickle: solo `torch` y `collections`.
 2. **Equivalencia** con el original:
    ```
    python ml/check_busi_equivalence.py --package ml/candidato/busi_standalone \
        --onnx ml/candidato/out/model.onnx --out ml/candidato/out --busi ml/datos/busi
+   # Fine-tuning: también BUS-BRA (solo pacientes de entrenamiento y validación) y la huella
+   python ml/check_busi_equivalence.py ... --version busi_busbra_ft_v1 \
+       --checkpoint ml/candidato/finetune/busi_busbra_ft_v1.pt \
+       --busbra ml/datos/busbra --particion ml/finetune/particion_busbra.csv \
+       --write-parity tests/fixtures/parity_busi_busbra_ft_v1.json
    ```
-   Comprueba logits (< 1e-4 y la misma clase) y mapa de calor contra Grad-CAM (≤ 1e-4 a 7×7). Si falla, **no se sigue**.
+   - Comprueba los logits (< 1e-4 y la misma clase) y el mapa de calor contra Grad-CAM (≤ 1e-4 a 7×7). Si falla, **no se sigue**.
+   - La sesión ONNX usa las mismas opciones que el servidor (`runtime.onnx_session_options`, nivel EXTENDED).
+   - La prueba sellada de BUS-BRA no se usa nunca, ni siquiera aquí.
+   - La tolerancia de logits es 1e-4. Solo se cambia con `--logit-tol` y con un diagnóstico escrito en un ADR: referencia en float64 y efecto en el reporte. Así se hizo para `busi_busbra_ft_v1`, con 5e-4 (ADR 0018).
 3. **Preprocesamiento idéntico** con las versiones del servidor (prueba bloqueante):
    ```
-   python ml/check_preprocess_cv2.py --reference ml/candidato/out/reference_tensors.npz --busi ml/datos/busi
+   python ml/check_preprocess_cv2.py --reference ml/candidato/out/reference_tensors.npz --busi ml/datos/busi \
+       [--busbra ml/datos/busbra --particion ml/finetune/particion_busbra.csv]
    ```
 4. **Ficha:** completar `ml/cards/<version>.json` con la plantilla y copiarla, junto con el `.onnx`, a `ml/candidato/serve/model_card.json`.
 5. **Validación y memoria** en Docker con 512 MB:
@@ -71,16 +86,35 @@ Si el origen o las métricas no se conocen, la página "Acerca del modelo" muest
        --csv ml/candidato/out/umbrales.csv --json ml/candidato/out/evaluacion.json
    python -m backend.ml_tools.threshold_effect --predictions ml/candidato/out/umbrales.csv --set confidence_min=0.55
    ```
-7. **Huella de paridad para el CI:** generar `tests/fixtures/parity_<version>.json` con las salidas de referencia de las imágenes sintéticas.
+7. **Huella de paridad para el CI:** generar `tests/fixtures/parity_<version>.json` con las salidas de referencia de las imágenes sintéticas. En ONNX, con `--write-parity` del paso 2.
 8. **Entrega:**
    ```
    python -m backend.ml_tools.upload_model --model-dir ml/candidato/serve
    ```
-   Sube al bucket privado, al prefijo `<model_version>`, sin sobrescribir.
-9. **Activación:** `MODEL_PREFIX=<model_version>` en `render.yaml` y en Render. Despliega y revisa `/api/v1/health` (`"model": "loaded"`, `"model_version"`). **Volver atrás** es regresar `MODEL_PREFIX`.
+   - Sube al bucket privado, al prefijo `<model_version>`, sin sobrescribir.
+   - Primero los pesos y **al final la ficha**: si se corta, el prefijo queda sin ficha (incompleto y evidente), nunca con una ficha que apunte a pesos que faltan.
+   - Después se descarga lo subido y se comparan los SHA-256.
+9. **Activación sin 503:**
+   1. se despliega primero el código, si la ficha nueva lo necesita;
+   2. se comprueba localmente que ese código carga la ficha y los pesos del bucket con la huella fijada;
+   3. en Render se cambian **juntas, en un solo guardado**, `MODEL_PREFIX=<model_version>` y `MODEL_CARD_SHA256=<sha de la ficha>`;
+   4. se revisan `/api/v1/health` (`"model": "loaded"`, `"model_version"`) y `/api/v1/model/card`;
+   5. `render.yaml` se actualiza con los mismos valores.
+
+   **Volver atrás** es regresar las dos variables.
 
 ## 4. Datos de evaluación: BUSI
 - **Cita:** Al-Dhabyani W., Gomaa M., Khaled H., Fahmy A. *Dataset of breast ultrasound images*. Data in Brief 28 (2020) 104863.
 - **Instalación:** descargarlo de la fuente pública y dejarlo en `ml/datos/busi/` con `benign/`, `malignant/` y `normal/`. **No se versiona.**
 - **Máscaras:** los scripts excluyen los archivos con `_mask` en el nombre y reportan cuántas imágenes tomaron por clase.
 - **Cifras infladas:** con BUSI pueden estar infladas, porque no se sabe qué imágenes vio el modelo. Una prueba externa (BUS-BRA, `--binary`, maligno contra el resto) es más honesta.
+
+## 5. Fine-tuning (ADR 0018)
+- **Código:** `ml/finetune/`: `split_busbra.py`, `train.py`, `evaluar_prueba.py`, `make_colab_bundle.py` y su README. Los pesos, los checkpoints y los datos quedan fuera de git.
+- **Partición:** `ml/finetune/particion_busbra.csv` solo lleva el número de caso, la partición y la semilla. La patología y el equipo se leen siempre de `bus_data.csv`, que no se versiona.
+- **Prueba de un solo uso:**
+  - `evaluar_prueba.py` escribe un sello (`PRUEBA_USADA.json`) y se niega a evaluar dos veces;
+  - `--ensayo` corre el mismo código sobre la validación;
+  - los criterios se fijan **antes** de evaluar, y nada se ajusta después de ver la prueba;
+  - la copia de los agregados está en `ml/finetune/resultados/`.
+- **Datos y licencia:** BUS-BRA se cita con su artículo y su registro de Zenodo (CC BY 4.0). El modelo derivado hereda "[confirmar autoría y licencia]" del modelo base.
