@@ -254,3 +254,6 @@ ml/**/*.png
 ml/**/*.jpg
 ml/**/*.jpeg
 *.dcm
+
+# Credenciales locales de las cuentas de demostración (seed_demo --doctor-account). Nunca a git.
+/demo-credenciales/

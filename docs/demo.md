@@ -10,6 +10,7 @@ CLAUDE.md. Todo con **datos sintéticos**: ninguna imagen ni dato de pacientes r
 - [ ] **Migraciones aplicadas** en la base de desarrollo:
   `alembic -c backend/alembic.ini current` debe decir `0019 (head)`. Si no, `upgrade head`. Después del despliegue, `/api/v1/health` debe decir `"migration": "ok"`.
 - [ ] **CI en verde** en `main`, incluido el workflow E2E.
+- [ ] **Cuenta de médico de prueba** lista (`seed_demo --doctor-account`; ver [el tutorial](tutorial-usuarios-y-tenants.md#cuenta-de-médico-de-prueba-para-demos)). Las credenciales están solo en `demo-credenciales/`, que está fuera de git.
 - [ ] **Guarda de los scripts de demo:** todos exigen `BREASTGUARD_ENV=development` y
   `DEMO_DB_REF=<ref>`, el identificador de la base de desarrollo. Con el pooler de Supabase es el
   sufijo del usuario `postgres.<ref>`. Si no coincide, el script se niega y muestra el valor de

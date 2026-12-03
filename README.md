@@ -92,7 +92,8 @@ Backend en **Render** (plan gratuito), frontend en **Vercel**, base de datos y S
 3. Smoke test de solo lectura:
    `python -m backend.scripts.smoke_deployed --api https://<api>.onrender.com --web https://<app>.vercel.app`.
 
-Demo: [docs/demo.md](docs/demo.md). Si el modelo nuevo no cabe en Render:
+Demo: [docs/demo.md](docs/demo.md). Alta de tenants, personal y pacientes, y cuenta de médico de
+prueba: [docs/tutorial-usuarios-y-tenants.md](docs/tutorial-usuarios-y-tenants.md). Si el modelo nuevo no cabe en Render:
 [docs/migracion-hosting.md](docs/migracion-hosting.md).
 
 ## Limitaciones

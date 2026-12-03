@@ -191,7 +191,7 @@ Reglas de infraestructura:
 - `backend/scripts/`:
   - `create_platform_admin.py`: como `app_user`, pide la contraseña;
   - `purge_tenant.py`: rol dueño con BYPASSRLS, confirma escribiendo el slug, tiene `--dry-run` y `--pending` (las purgas solicitadas en la UI); conserva `control.admin_events`;
-  - `seed_demo.py`: `--create` crea un tenant `demo-…` con personal invitado y pacientes sintéticas como fichas `creado` de la primera médica (como `app_user`, con su contexto); `--clean` lo purga y solo acepta slugs `demo-`;
+  - `seed_demo.py`: `--create` crea un tenant `demo-…` con personal invitado y pacientes sintéticas como fichas `creado` de la primera médica (como `app_user`, con su contexto); `--clean` lo purga y solo acepta slugs `demo-`; `--doctor-account --target local|despliegue` deja activa a la médica de prueba con el servicio de invitaciones (contraseña solo en `demo-credenciales/`, ignorado; `--rotate`). Tutorial: `docs/tutorial-usuarios-y-tenants.md`, recorrido por `e2e/test_tutorial_usuarios.py`;
   - `check_storage.py`: verifica que el bucket sea privado;
   - `demo_credentials.py`: `--issue` (contraseñas aleatorias de 24 caracteres solo para cuentas sintéticas de demo, impresas una vez), `--check` (ninguna cuenta demo con contraseña débil) y `--lock`. Los scripts de demo exigen `BREASTGUARD_ENV=development`.
 
