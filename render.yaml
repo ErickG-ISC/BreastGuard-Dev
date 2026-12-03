@@ -34,13 +34,15 @@ services:
       # Modelo BUSI de Onco AI en ONNX (ADR 0017). MODEL_PREFIX y MODEL_CARD_SHA256 cambian SIEMPRE
       # juntos: la huella fija la ficha (y la ficha, el SHA-256 del .onnx). Volver al modelo demo:
       # MODEL_PREFIX=demo-effb0-untrained-1 y borrar MODEL_CARD_SHA256 (docs/modelo-integracion.md)
-      # Ficha v1.1 (mismos pesos; evaluación externa y política "el modelo nunca tranquiliza").
+      # busi_busbra_ft_v1: fine-tuning del equipo con BUSI y BUS-BRA (ADR 0018). Volver atrás:
+      # MODEL_PREFIX=busi_efficientnet_b0_v1.1 y MODEL_CARD_SHA256=e21787f7cb25d18d3390097bde6b77
+      # 1d1b60ae8413f0270bb161ae734e961fda (sin el salto de línea).
       # OJO: el servicio desplegado se llama breastguard-dev y no lo sincroniza este Blueprint:
-      # estos valores se ponen a mano en Render, DESPUÉS de desplegar el código que los admite.
+      # estos valores se ponen a mano en Render, los DOS juntos y en un solo guardado.
       - key: MODEL_PREFIX
-        value: busi_efficientnet_b0_v1.1
+        value: busi_busbra_ft_v1
       - key: MODEL_CARD_SHA256
-        value: e21787f7cb25d18d3390097bde6b771d1b60ae8413f0270bb161ae734e961fda
+        value: 702326beb0554d101778f0fdbd8c21812ebe84cb5c756af31287e73023cfe84c
       - key: MAX_CONCURRENT_INFERENCES
         value: "1"
       # Estudios de la médica en vuelo (ADR 0013 y 0017): con el modelo BUSI, 2 a la vez llegan a
