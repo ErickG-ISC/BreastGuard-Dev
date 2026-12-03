@@ -10,12 +10,12 @@ import {
   ListItemIcon,
   ListItemText,
   Toolbar,
-  Typography,
   useMediaQuery,
 } from '@mui/material';
 import { useState } from 'react';
 import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import BrandMark from './BrandMark';
 import { LogoutIcon, MoreIcon } from './icons';
 
 const DRAWER_WIDTH = 260;
@@ -37,13 +37,8 @@ export default function AdminShell({ title, items, navLabel = 'Administración' 
 
   const nav = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <Toolbar sx={{ flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' }}>
-        <Typography variant="h6" component="div" color="primary">
-          BreastGuard
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          {title}
-        </Typography>
+      <Toolbar sx={{ minHeight: 72 }}>
+        <BrandMark size={30} caption={title} to={items[0]?.to ?? '/'} />
       </Toolbar>
       <Divider />
       <List component="nav" aria-label={navLabel}>
@@ -54,7 +49,7 @@ export default function AdminShell({ title, items, navLabel = 'Administración' 
             to={to}
             selected={isSelected({ to, ...item }, pathname)}
             onClick={() => setOpen(false)}
-            sx={{ borderRadius: 2, mx: 1 }}
+            sx={{ mx: 1 }}
           >
             <ListItemIcon sx={{ minWidth: 40 }}>
               <Icon />
@@ -65,7 +60,7 @@ export default function AdminShell({ title, items, navLabel = 'Administración' 
       </List>
       <Box sx={{ flexGrow: 1 }} />
       <List>
-        <ListItemButton onClick={logout} sx={{ borderRadius: 2, mx: 1 }}>
+        <ListItemButton onClick={logout} sx={{ mx: 1 }}>
           <ListItemIcon sx={{ minWidth: 40 }}>
             <LogoutIcon />
           </ListItemIcon>
@@ -96,9 +91,7 @@ export default function AdminShell({ title, items, navLabel = 'Administración' 
               <IconButton edge="start" aria-label="Abrir menú" onClick={() => setOpen(true)}>
                 <MoreIcon />
               </IconButton>
-              <Typography variant="h6" component="div" color="primary">
-                BreastGuard
-              </Typography>
+              <BrandMark size={26} caption={title} to={items[0]?.to ?? '/'} />
             </Toolbar>
           </AppBar>
         )}
