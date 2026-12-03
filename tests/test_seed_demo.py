@@ -98,9 +98,13 @@ from tests.helpers import TestUser  # noqa: E402
 SEARCH = "/api/v1/doctor/patients/search"
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def credentials_dir(monkeypatch):
-    """Carpeta ignorada por git, propia de cada prueba (se borra al terminar)."""
+    """Carpeta ignorada por git, propia de cada prueba (se borra al terminar).
+
+    autouse: TODAS las pruebas de este módulo, también las que solo llaman a clean_demo, usan
+    esta carpeta. clean_demo borra el archivo de credenciales y nunca debe tocar el real.
+    """
     path = seed_demo.REPO / "demo-credenciales" / f"pytest-{uuid.uuid4().hex[:8]}"
     monkeypatch.setattr(seed_demo, "CREDENTIALS_DIR", path)
     monkeypatch.delenv(seed_demo.PASSWORD_ENV, raising=False)
@@ -253,3 +257,9 @@ def test_rotate_cierra_la_sesion_abierta(owner_engine, client, credentials_dir):
     assert client.get("/api/v1/auth/me", headers=headers).status_code == 200
     seed_demo.ensure_doctor_account("demo-clinica", rotate=True)
     assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+
+
+def test_las_pruebas_no_tocan_las_credenciales_reales():
+    """Guarda: ninguna prueba de este módulo apunta a la carpeta real demo-credenciales/."""
+    assert seed_demo.CREDENTIALS_DIR != seed_demo.REPO / "demo-credenciales"
+    assert seed_demo.CREDENTIALS_DIR.parent == seed_demo.REPO / "demo-credenciales"
