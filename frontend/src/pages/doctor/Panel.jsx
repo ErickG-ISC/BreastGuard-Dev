@@ -28,8 +28,8 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, Link as RouterLink, useNavigate } from 'react-router-dom';
 import { api, errorMessage } from '../../api/client';
-import { SearchIcon } from '../../components/icons';
-import { DISCLAIMER } from '../../components/Layout';
+import { HistoryIcon, InfoIcon, PeopleIcon, SearchIcon } from '../../components/icons';
+import { DisclaimerNote } from '../../components/Layout';
 import { PENDING_CODE_KEY } from '../ImportLink';
 import { FILTERS, STATUS, formatDate, formatDateTime, percent, resultColor, resultText } from './doctorLabels';
 
@@ -43,16 +43,32 @@ function hasPendingCode() {
   }
 }
 
-function Counter({ label, value, color }) {
+function Counter({ label, value, icon: Icon, tone = 'secondary' }) {
   return (
     <Card sx={{ height: '100%' }}>
-      <CardContent>
-        <Typography variant="body2" color="text.secondary">
-          {label}
-        </Typography>
-        <Typography variant="h4" component="p" color={color}>
-          {value ?? '—'}
-        </Typography>
+      <CardContent sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+        <Box
+          sx={{
+            flexShrink: 0,
+            width: 44,
+            height: 44,
+            borderRadius: 2,
+            display: 'grid',
+            placeItems: 'center',
+            color: `${tone}.main`,
+            bgcolor: `rgba(var(--mui-palette-${tone}-mainChannel) / 0.12)`,
+          }}
+        >
+          <Icon />
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="body2" color="text.secondary">
+            {label}
+          </Typography>
+          <Typography variant="h4" component="p" sx={{ color: tone === 'error' ? 'error.main' : 'text.primary' }}>
+            {value ?? '—'}
+          </Typography>
+        </Box>
       </CardContent>
     </Card>
   );
@@ -259,13 +275,13 @@ export default function Panel() {
       <Inbox />
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <Counter label="Pendientes de revisión" value={summary?.pending_review} />
+          <Counter label="Pendientes de revisión" value={summary?.pending_review} icon={HistoryIcon} tone="primary" />
         </Grid>
         <Grid size={{ xs: 6, sm: 4 }}>
-          <Counter label="Casos sospechosos" value={summary?.suspicious} color="error" />
+          <Counter label="Casos sospechosos" value={summary?.suspicious} icon={InfoIcon} tone="error" />
         </Grid>
         <Grid size={{ xs: 6, sm: 4 }}>
-          <Counter label="Pacientes activas" value={summary?.active} />
+          <Counter label="Pacientes activas" value={summary?.active} icon={PeopleIcon} tone="secondary" />
         </Grid>
       </Grid>
 
@@ -398,9 +414,7 @@ export default function Panel() {
           </Stack>
         </Stack>
       )}
-      <Typography variant="caption" color="text.secondary" component="p">
-        {DISCLAIMER}
-      </Typography>
+      <DisclaimerNote />
     </Stack>
   );
 }

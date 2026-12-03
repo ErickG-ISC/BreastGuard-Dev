@@ -6,6 +6,14 @@ export const LEVEL_SEVERITY = {
   no_findings: 'success',
 };
 
+// Color clínico de cada nivel (theme.js, palette.clinical); siempre acompañado de texto
+export const LEVEL_TONE = {
+  attention: 'clinical.attention',
+  benign_pattern: 'clinical.benign',
+  inconclusive: 'clinical.inconclusive',
+  no_findings: 'clinical.benign',
+};
+
 export const CLASS_LABELS = {
   normal: 'Normal (estimación no validada)',
   benigno: 'Patrón compatible con una lesión benigna',
