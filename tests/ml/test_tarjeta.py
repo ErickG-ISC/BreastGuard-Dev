@@ -340,3 +340,18 @@ def test_ficha_del_fine_tuning_es_honesta():
         "mastografías",
     ):
         assert phrase in text, phrase
+
+
+def test_render_yaml_fija_la_ficha_versionada():
+    """MODEL_PREFIX y MODEL_CARD_SHA256 de render.yaml: una ficha versionada con ese SHA-256."""
+    import hashlib
+    import re
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[2]
+    text = (repo / "render.yaml").read_text(encoding="utf-8")
+    prefix = re.search(r"key: MODEL_PREFIX\s+value: (\S+)", text).group(1)
+    pinned = re.search(r"key: MODEL_CARD_SHA256\s+value: ([0-9a-f]{64})", text).group(1)
+    card = repo / "ml" / "cards" / f"{prefix}.json"
+    assert card.exists(), f"render.yaml apunta a {prefix}, sin ficha en ml/cards/"
+    assert hashlib.sha256(card.read_bytes()).hexdigest() == pinned

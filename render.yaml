@@ -35,8 +35,8 @@ services:
       # juntos: la huella fija la ficha (y la ficha, el SHA-256 del .onnx). Volver al modelo demo:
       # MODEL_PREFIX=demo-effb0-untrained-1 y borrar MODEL_CARD_SHA256 (docs/modelo-integracion.md)
       # busi_busbra_ft_v1: fine-tuning del equipo con BUSI y BUS-BRA (ADR 0018). Volver atrás:
-      # MODEL_PREFIX=busi_efficientnet_b0_v1.1 y MODEL_CARD_SHA256=e21787f7cb25d18d3390097bde6b77
-      # 1d1b60ae8413f0270bb161ae734e961fda (sin el salto de línea).
+      # MODEL_PREFIX=busi_efficientnet_b0_v1.1 y MODEL_CARD_SHA256 con este valor:
+      # e21787f7cb25d18d3390097bde6b771d1b60ae8413f0270bb161ae734e961fda
       # OJO: el servicio desplegado se llama breastguard-dev y no lo sincroniza este Blueprint:
       # estos valores se ponen a mano en Render, los DOS juntos y en un solo guardado.
       - key: MODEL_PREFIX
