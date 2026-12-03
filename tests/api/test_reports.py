@@ -13,7 +13,7 @@ import re
 import uuid
 
 import pytest
-from fpdf import FPDF  # noqa: F401  (la dependencia de producción debe estar instalada)
+from reportlab import Version as _RL_VERSION  # noqa: F401  (la dependencia de producción)
 
 from tests.api.test_analyses import upload as patient_upload
 from tests.api.test_handovers import create as create_handover
@@ -27,8 +27,7 @@ NAME = "Lucía Peña | ^&~ prueba"
 
 
 def pdf_text(content: bytes) -> str:
-    """Texto del PDF. fpdf2 guarda el texto como glifos con ToUnicode; lo extrae pypdf si está,
-    si no, se compara el texto CID: basta con que el PDF sea válido y contenga sus fuentes."""
+    """Texto del PDF (ReportLab incrusta DejaVu con ToUnicode; lo extrae pypdf)."""
     pypdf = pytest.importorskip("pypdf")
     reader = pypdf.PdfReader(io.BytesIO(content))
     return "\n".join(page.extract_text() for page in reader.pages)

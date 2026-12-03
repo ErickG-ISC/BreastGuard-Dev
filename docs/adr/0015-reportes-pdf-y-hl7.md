@@ -37,10 +37,17 @@ HIS o RIS real contra el cual probar. Opcionalmente, la paciente descarga su res
 - **Frontend:** la descarga va con axios, el token en el header y un `blob`. **Nunca con el token en la URL.** Si hay error, se lee el `detail` del blob.
 
 ### PDF (`services/report_pdf.py`)
-- **fpdf2 2.9.0**, en Python puro, con **DejaVu Sans** (Unicode completo) en `backend/app/content/fonts/`.
-  - fpdf2 es **LGPL-3.0**: se usa como librería sin modificarla, lo cual es compatible.
-  - Su dependencia `fonttools` es MIT. La fuente tiene la licencia Bitstream Vera/DejaVu, que acompaña al archivo.
-  - Se descartó ReportLab, que es más pesada.
+- **ReportLab 5.0.1 (Platypus)**, con **DejaVu Sans** (Unicode completo) en `backend/app/content/fonts/`. Al principio se usó fpdf2 2.9.0; ver "Cambio de motor" abajo.
+  - ReportLab es **BSD**, y su dependencia `charset-normalizer` es MIT. La fuente tiene la licencia Bitstream Vera/DejaVu, que acompaña al archivo.
+- **Diseño, sobrio y con la marca de la app:**
+  - encabezado en cada página, con el escudo en vectores, la institución y una línea fina magenta;
+  - un bloque de título y los avisos en un recuadro con barra ámbar;
+  - "Paciente y estudio" en una retícula de bordes finos;
+  - en el técnico, **el resultado del modelo y el mapa de calor lado a lado**, con el color clínico del nivel y una barra de confianza discreta;
+  - "Valoración de la médica" con el BI-RADS destacado y una línea de firma y sello;
+  - pie con el id del reporte, la fecha y **"Página X de Y"** (canvas de dos pasadas).
+  - El reporte técnico típico cabe en una página.
+- **Escapado:** `Paragraph` interpreta un mini-HTML, así que **todo texto de la base se escapa** (`_t()` con `xml.sax.saxutils.escape`). Un nombre o una recomendación con `<b>`, `&` o `<font>` sale literal (`tests/test_report_pdf.py`).
 - **Médica:**
   - institución y paciente (nombre y edad aproximada = edad registrada + años transcurridos);
   - fecha y tipo del estudio;
@@ -52,6 +59,19 @@ HIS o RIS real contra el cual probar. Opcionalmente, la paciente descarga su res
 - **Paciente:** su reporte en lenguaje sencillo, tal como se guardó, más el mapa de calor y los avisos. Sin BI-RADS.
 - **Metadatos:** los del PDF (título, autor) son genéricos.
 - **Memoria:** el mapa se reduce a 1024 px antes de incrustarlo. En el peor caso medido (PNG de 2048×1664 incomprimible, Docker con 512 MB), la generación suma unos 31 MB y el PDF pesa 2.3 MB.
+
+#### Cambio de motor: de fpdf2 a ReportLab (Semana 6)
+- **Por qué:** se pidió un reporte más cuidado, y ReportLab es un motor de reportes (flujos, tablas con estilo, encabezados y pies por página, mantener bloques juntos), donde con fpdf2 había que posicionar todo a mano.
+- **Lo que no cambia:** la API (`doctor_pdf`, `patient_pdf`), los datos (`ReportData`), el acceso, la auditoría y el `report_id`.
+- **Memoria**, medida en el mismo arnés (Docker con 512 MB, la app y el modelo ONNX cargados, 3 PDFs técnicos con un mapa de 2048×2048 de ruido incompresible):
+
+  | Motor | Pico de RSS | Aumento | PDF |
+  |---|---|---|---|
+  | fpdf2 | 264.0 MB | +107 MB | 2.8 MB |
+  | ReportLab | 248.8 MB | +93 MB | 3.5 MB |
+
+  ReportLab no es más pesado: el temor que llevó a descartarlo al principio no se confirmó. El peso del PDF lo domina la imagen incompresible de la prueba; un mapa real pesa mucho menos.
+- Se quitan `fpdf2` y `fonttools` de `requirements.txt`.
 
 ### HL7 v2.5.1 ORU^R01 simulado (`services/hl7.py`, sin dependencias)
 - **Segmentos:** `MSH`, `PID`, `OBR` y `OBX` (clase del modelo, confianza, versión del modelo, BI-RADS de la médica, recomendación, edad aproximada y un OBX por aviso).
