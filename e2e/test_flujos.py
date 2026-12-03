@@ -259,3 +259,34 @@ def test_f_acerca_del_modelo_busi(stack, new_page):
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
     finally:
         stack.predictor.card = original
+
+
+def test_f_acerca_del_modelo_ajustado(stack, new_page):
+    """Ficha del fine-tuning (ADR 0018): métricas del equipo verificadas, pero evaluación INTERNA
+    (no es una validación externa) y prototipo no validado clínicamente, a 390 px."""
+    import json
+    from pathlib import Path
+
+    from backend.app.ml.config import ModelCard
+
+    card_path = Path(__file__).resolve().parents[1] / "ml" / "cards" / "busi_busbra_ft_v1.json"
+    original = stack.predictor.card
+    stack.predictor.card = ModelCard.from_dict(json.loads(card_path.read_text(encoding="utf-8")))
+    try:
+        page = new_page(390, 844)
+        page.goto(f"{WEB}/acerca-del-modelo")
+        expect(page.get_by_text("Versión: busi_busbra_ft_v1")).to_be_visible()
+        expect(page.get_by_text("[confirmar autoría y licencia]").first).to_be_visible()
+        alert = "Es un prototipo educativo no validado clínicamente."
+        expect(page.get_by_role("alert").filter(has_text=alert)).to_be_visible()
+        # Sin evaluación externa no se afirma la caída externa de ESTE modelo
+        expect(page.get_by_text("El desempeño cae fuera del hospital")).to_have_count(0)
+        expect(page.get_by_text("BUS-BRA (prueba del fine-tuning)")).to_be_visible()
+        expect(
+            page.get_by_text("AUROC maligno contra el resto: 0.875 (IC 95 %: 0.820 – 0.919)")
+        ).to_be_visible()
+        interna = page.get_by_text("Evaluación interna: no es una validación externa.")
+        expect(interna).to_have_count(3)
+        assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    finally:
+        stack.predictor.card = original
