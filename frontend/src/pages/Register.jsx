@@ -21,7 +21,7 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import Layout from '../components/Layout';
+import AuthFrame from '../components/AuthFrame';
 import SimpleMarkdown from '../components/SimpleMarkdown';
 
 const STEPS = ['Tus datos', 'Consentimiento', 'Plan'];
@@ -76,8 +76,8 @@ export default function Register() {
   }
 
   return (
-    <Layout>
-      <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+    <AuthFrame maxWidth={640}>
+      <Paper sx={{ p: { xs: 2.5, sm: 4 } }}>
         <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
           Crear cuenta
         </Typography>
@@ -195,6 +195,6 @@ export default function Register() {
           </Stack>
         )}
       </Paper>
-    </Layout>
+    </AuthFrame>
   );
 }

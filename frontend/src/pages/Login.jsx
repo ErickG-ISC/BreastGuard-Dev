@@ -1,10 +1,10 @@
-import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { Navigate, Link as RouterLink } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { homeFor } from '../auth/roles';
-import Layout from '../components/Layout';
+import AuthFrame from '../components/AuthFrame';
 
 export default function Login() {
   const { user, login } = useAuth();
@@ -29,44 +29,47 @@ export default function Login() {
   }
 
   return (
-    <Layout>
-      <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-        <Paper component="form" onSubmit={handleSubmit} sx={{ p: 3, width: '100%', maxWidth: 420 }}>
-          <Stack spacing={2}>
+    <AuthFrame>
+      <Paper component="form" onSubmit={handleSubmit} sx={{ p: { xs: 3, sm: 4 } }}>
+        <Stack spacing={2}>
+          <Stack spacing={0.5}>
             <Typography variant="h5" component="h1">
               Iniciar sesión
             </Typography>
-            {error && <Alert severity="error">{error}</Alert>}
-            <TextField
-              label="Email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              fullWidth
-            />
-            <TextField
-              label="Contraseña"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              fullWidth
-            />
-            <Button type="submit" variant="contained" disabled={submitting} size="large">
-              {submitting ? 'Entrando…' : 'Entrar'}
-            </Button>
-            <Typography variant="body2">
-              ¿Aún no tienes cuenta?{' '}
-              <Link component={RouterLink} to="/registro">
-                Crea una
-              </Link>
+            <Typography variant="body2" color="text.secondary">
+              Pacientes, médicas y administración entran por aquí.
             </Typography>
           </Stack>
-        </Paper>
-      </Box>
-    </Layout>
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            fullWidth
+          />
+          <TextField
+            label="Contraseña"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            fullWidth
+          />
+          <Button type="submit" variant="contained" disabled={submitting} size="large">
+            {submitting ? 'Entrando…' : 'Entrar'}
+          </Button>
+          <Typography variant="body2">
+            ¿Aún no tienes cuenta?{' '}
+            <Link component={RouterLink} to="/registro">
+              Crea una
+            </Link>
+          </Typography>
+        </Stack>
+      </Paper>
+    </AuthFrame>
   );
 }
