@@ -1,0 +1,220 @@
+{
+ "fecha": "2026-11-25T08:50:43.514549+00:00",
+ "particion_evaluada": "prueba",
+ "checkpoint": "/out/busi_busbra_ft_v1.pt",
+ "checkpoint_sha256": "81589770fa4e16423b8b0718ca9660fff2b2124c51fff559fa4ea42c44204c4c",
+ "pacientes_prueba": {
+  "total": 211,
+  "malignos": 68,
+  "benignos": 143
+ },
+ "criterios": {
+  "auroc_maligno_min": 0.85,
+  "canceres_como_normal_max": 0.05
+ },
+ "actual": {
+  "auroc_maligno": {
+   "valor": 0.6746,
+   "ic95": [
+    0.6047,
+    0.7455
+   ]
+  },
+  "canceres_como_normal": {
+   "valor": 0.7353,
+   "ic95": [
+    0.6324,
+    0.8382
+   ]
+  },
+  "lesiones_como_normal": {
+   "valor": 0.7109,
+   "ic95": [
+    0.6398,
+    0.7725
+   ]
+  },
+  "recall_maligno": {
+   "valor": 0.2206,
+   "ic95": [
+    0.1324,
+    0.3235
+   ]
+  },
+  "especificidad": {
+   "valor": 0.8811,
+   "ic95": [
+    0.8252,
+    0.9301
+   ]
+  },
+  "matriz": {
+   "benigno": {
+    "benigno": 26,
+    "maligno": 17,
+    "normal": 100
+   },
+   "maligno": {
+    "benigno": 3,
+    "maligno": 15,
+    "normal": 50
+   }
+  },
+  "por_equipo": {
+   "GE Logiq 5 @10-12MHz": {
+    "auroc_maligno": 0.6026,
+    "canceres_como_normal": 0.75,
+    "lesiones_como_normal": 0.7449,
+    "recall_maligno": 0.25,
+    "especificidad": 0.8571
+   },
+   "GE Logiq 7 @10-14MHz": {
+    "auroc_maligno": 0.7543,
+    "canceres_como_normal": 0.8125,
+    "lesiones_como_normal": 0.7216,
+    "recall_maligno": 0.1562,
+    "especificidad": 0.9077
+   },
+   "Toshiba Aplio 300 @12-14 MHz": {
+    "auroc_maligno": 0.7959,
+    "canceres_como_normal": 0.2857,
+    "lesiones_como_normal": 0.4286,
+    "recall_maligno": 0.4286,
+    "especificidad": 0.8571
+   },
+   "U-Systems @10-14MHz": {
+    "auroc_maligno": 0.0,
+    "canceres_como_normal": 1.0,
+    "lesiones_como_normal": 0.5,
+    "recall_maligno": 0.0,
+    "especificidad": 1.0
+   }
+  },
+  "diagnostico_atajo": {
+   "lesiones_busbra_prueba_como_normal": 0.7109,
+   "lesiones_busi_validacion_como_normal": 0.0102,
+   "alarma": false,
+   "nota": "BUSI solo como diagnóstico de atajo; nunca como desempeño"
+  },
+  "efecto_umbrales_y_politica": {
+   "benigno": {
+    "inconclusive": 118,
+    "attention": 10,
+    "benign_pattern": 15
+   },
+   "maligno": {
+    "attention": 11,
+    "inconclusive": 56,
+    "benign_pattern": 1
+   }
+  }
+ },
+ "ajustado": {
+  "auroc_maligno": {
+   "valor": 0.8751,
+   "ic95": [
+    0.8203,
+    0.9191
+   ]
+  },
+  "canceres_como_normal": {
+   "valor": 0.0,
+   "ic95": [
+    0.0,
+    0.0
+   ]
+  },
+  "lesiones_como_normal": {
+   "valor": 0.0,
+   "ic95": [
+    0.0,
+    0.0
+   ]
+  },
+  "recall_maligno": {
+   "valor": 0.75,
+   "ic95": [
+    0.6471,
+    0.8382
+   ]
+  },
+  "especificidad": {
+   "valor": 0.8671,
+   "ic95": [
+    0.811,
+    0.9161
+   ]
+  },
+  "matriz": {
+   "benigno": {
+    "benigno": 124,
+    "maligno": 19,
+    "normal": 0
+   },
+   "maligno": {
+    "benigno": 17,
+    "maligno": 51,
+    "normal": 0
+   }
+  },
+  "por_equipo": {
+   "GE Logiq 5 @10-12MHz": {
+    "auroc_maligno": 0.8837,
+    "canceres_como_normal": 0.0,
+    "lesiones_como_normal": 0.0,
+    "recall_maligno": 0.6429,
+    "especificidad": 0.9429
+   },
+   "GE Logiq 7 @10-14MHz": {
+    "auroc_maligno": 0.8438,
+    "canceres_como_normal": 0.0,
+    "lesiones_como_normal": 0.0,
+    "recall_maligno": 0.7812,
+    "especificidad": 0.7692
+   },
+   "Toshiba Aplio 300 @12-14 MHz": {
+    "auroc_maligno": 1.0,
+    "canceres_como_normal": 0.0,
+    "lesiones_como_normal": 0.0,
+    "recall_maligno": 1.0,
+    "especificidad": 1.0
+   },
+   "U-Systems @10-14MHz": {
+    "auroc_maligno": 1.0,
+    "canceres_como_normal": 0.0,
+    "lesiones_como_normal": 0.0,
+    "recall_maligno": 1.0,
+    "especificidad": 1.0
+   }
+  },
+  "diagnostico_atajo": {
+   "lesiones_busbra_prueba_como_normal": 0.0,
+   "lesiones_busi_validacion_como_normal": 0.0102,
+   "alarma": false,
+   "nota": "BUSI solo como diagnóstico de atajo; nunca como desempeño"
+  },
+  "efecto_umbrales_y_politica": {
+   "benigno": {
+    "attention": 18,
+    "benign_pattern": 99,
+    "inconclusive": 26
+   },
+   "maligno": {
+    "attention": 46,
+    "inconclusive": 14,
+    "benign_pattern": 8
+   }
+  }
+ },
+ "cumple": {
+  "auroc": true,
+  "no_empeora": true,
+  "sin_atajo": true,
+  "todo": true
+ },
+ "informativo": {
+  "canceres_como_normal_max_5": true,
+  "epoca_del_checkpoint": 17.0
+ },
+ "nota": "Copia del sello PRUEBA_USADA.json de la evaluación de un solo uso (ADR 0018). Solo agregados: ninguna predicción por imagen ni por paciente."
+}
