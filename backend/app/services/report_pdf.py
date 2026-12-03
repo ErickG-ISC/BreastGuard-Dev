@@ -15,6 +15,7 @@ del PDF (título, autor) no llevan datos personales.
 """
 
 import io
+import re
 from datetime import UTC
 from functools import lru_cache, partial
 from pathlib import Path
@@ -110,9 +111,13 @@ def _styles() -> dict[str, ParagraphStyle]:
     }
 
 
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
 def _t(value) -> str:
     """Texto de la base, escapado para Paragraph (nunca se interpreta como marcado)."""
-    return escape(str(value))
+    # Sin caracteres de control (un byte nulo o un salto de página romperían el documento)
+    return escape(_CONTROL.sub(" ", str(value)))
 
 
 def _date(moment) -> str:
@@ -273,7 +278,7 @@ def _section(title: str) -> list:
     rule.setStyle(TableStyle([("LINEABOVE", (0, 0), (-1, 0), 0.5, LINE)]))
     return [
         Spacer(1, 5 * mm),
-        Paragraph(_t(title).upper(), st["section"]),
+        Paragraph(_t(title.upper()), st["section"]),
         Spacer(1, 1.5 * mm),
         rule,
         Spacer(1, 2 * mm),

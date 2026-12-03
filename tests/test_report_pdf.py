@@ -135,3 +135,17 @@ def test_mapa_grande_se_reduce_y_metadatos_genericos():
     meta = pypdf.PdfReader(io.BytesIO(content)).metadata
     assert "Ana Ejemplo" not in str(dict(meta))
     assert meta.author == "BreastGuard"
+
+
+def test_textos_extremos_no_rompen_el_pdf():
+    """Recomendación de 2000 caracteres sin espacios y caracteres de control: PDF válido."""
+    content = doctor_pdf(
+        data(
+            recommendation="A" * 2000,
+            patient_name="Ana\x00 Ejemplo\x0c con control",
+            institution="Clínica\x1b Norte & Sur",
+        )
+    )
+    text = " ".join(text_of(content).split())
+    assert "Ana Ejemplo con control" in text
+    assert "Clínica Norte & Sur" in text
