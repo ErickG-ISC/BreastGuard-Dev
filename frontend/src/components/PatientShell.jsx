@@ -13,14 +13,14 @@ import {
   ListItemText,
   Paper,
   Toolbar,
-  Typography,
   useMediaQuery,
 } from '@mui/material';
 import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { NoticesProvider } from '../notices/NoticesContext';
 import { LogoutIcon } from './icons';
-import { DISCLAIMER } from './Layout';
+import BrandMark from './BrandMark';
+import { DisclaimerNote } from './Layout';
 import NoticeBell from './NoticeBell';
 import { PRIMARY_NAV, SECONDARY_NAV, activePrimary, isActive } from './patientNav';
 
@@ -37,7 +37,7 @@ function SideNav({ pathname, onLogout }) {
         component={RouterLink}
         to={entry.to}
         selected={isActive(entry, pathname)}
-        sx={{ borderRadius: 2, mx: 1 }}
+        sx={{ mx: 1 }}
       >
         <ListItemIcon sx={{ minWidth: 40 }}>
           <Icon />
@@ -56,10 +56,8 @@ function SideNav({ pathname, onLogout }) {
         '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' },
       }}
     >
-      <Toolbar>
-        <Typography variant="h6" component="div" color="primary">
-          BreastGuard
-        </Typography>
+      <Toolbar sx={{ minHeight: 72 }}>
+        <BrandMark size={30} caption="Paciente" to="/paciente" />
       </Toolbar>
       <Box component="nav" aria-label="Secciones">
         <List>{PRIMARY_NAV.map(item)}</List>
@@ -68,7 +66,7 @@ function SideNav({ pathname, onLogout }) {
       </Box>
       <Box sx={{ flexGrow: 1 }} />
       <List>
-        <ListItemButton onClick={onLogout} sx={{ borderRadius: 2, mx: 1 }}>
+        <ListItemButton onClick={onLogout} sx={{ mx: 1 }}>
           <ListItemIcon sx={{ minWidth: 40 }}>
             <LogoutIcon />
           </ListItemIcon>
@@ -111,18 +109,20 @@ export default function PatientShell() {
           <AppBar position="sticky" sx={{ borderBottom: 1, borderColor: 'divider' }}>
             <Toolbar sx={{ gap: 1 }}>
               {/* En escritorio la marca está en la barra lateral */}
-              <Typography variant="h6" component="div" color="primary" sx={{ flexGrow: 1 }}>
-                {desktop ? '' : 'BreastGuard'}
-              </Typography>
+              <Box sx={{ flexGrow: 1, minWidth: 0 }}>{!desktop && <BrandMark size={26} to="/paciente" />}</Box>
               <NoticeBell />
-              {!desktop && <Button onClick={logout}>Salir</Button>}
+              {!desktop && (
+                <Button onClick={logout} color="secondary" size="small">
+                  Salir
+                </Button>
+              )}
             </Toolbar>
           </AppBar>
           <Container component="main" maxWidth="md" sx={{ py: 3, px: 2, pb: desktop ? 4 : 12 }}>
             <Outlet />
-            <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 4 }}>
-              {DISCLAIMER}
-            </Typography>
+            <Box sx={{ mt: 5 }}>
+              <DisclaimerNote />
+            </Box>
           </Container>
         </Box>
         {!desktop && <BottomNav pathname={pathname} />}

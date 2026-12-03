@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 import { api, errorMessage } from '../../api/client';
 import { downloadError, downloadFile } from '../../api/download';
-import { CLASS_LABELS, LEVEL_SEVERITY, formatDate, resultLabel } from './analysisLabels';
+import { CLASS_LABELS, LEVEL_SEVERITY, LEVEL_TONE, formatDate, resultLabel } from './analysisLabels';
 
 function HeatmapViewer({ imageUrl, heatmapUrl, onExpired }) {
   const [opacity, setOpacity] = useState(60);
@@ -96,7 +96,7 @@ export default function Result() {
     <>
       <Stack spacing={2}>
         {report.demo_notice && <Alert severity="warning">{report.demo_notice}</Alert>}
-        <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+        <Paper sx={{ p: { xs: 2, sm: 3 }, borderTop: 4, borderTopColor: LEVEL_TONE[report.level] ?? 'clinical.inconclusive' }}>
           <Stack spacing={2}>
             <Typography variant="overline" color="text.secondary">
               {formatDate(analysis.created_at)}
@@ -105,7 +105,14 @@ export default function Result() {
               {report.title}
             </Typography>
             <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-              <Chip label={resultLabel(analysis)} />
+              <Chip
+                variant="outlined"
+                label={resultLabel(analysis)}
+                sx={{
+                  color: LEVEL_TONE[report.level] ?? 'clinical.inconclusive',
+                  borderColor: LEVEL_TONE[report.level] ?? 'clinical.inconclusive',
+                }}
+              />
               <Chip variant="outlined" label={`Confianza ${report.confidence_words}`} />
             </Stack>
             {report.paragraphs.map((p) => (

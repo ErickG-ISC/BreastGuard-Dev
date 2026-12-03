@@ -198,7 +198,8 @@ Reglas de infraestructura:
 ### Frontend (`frontend/src`)
 
 SPA estándar: `main.jsx` monta `App.jsx` (tema, `AuthProvider` y rutas con `react-router-dom`). UI con MUI (`@mui/material`, `@emotion/*`) y `axios`. Lint con `oxlint`.
-- `theme.js`: **tema único** (paleta clara/oscura, tipografía del sistema, radios, botones, campos, tarjetas). Las páginas no definen colores ni radios propios; el fondo de visores de imagen es `imaging.main`.
+- `theme.js`: **tema único** "rosa institucional" (magenta `#A3245E` para marca y acciones, marino `#1F3B57` para títulos, neutros cálidos; claro/oscuro, AA verificado). Tipografía **Source Sans 3** empaquetada (`@fontsource/source-sans-3`, OFL; sin Google Fonts). Tokens propios: `brand` (soft, softer, ink), `clinical` (attention, benign, inconclusive; siempre con texto) e `imaging.main` para visores. Las páginas no definen colores ni radios propios.
+- Marca: `components/BrandMark.jsx` (escudo con lazo, SVG propio; `favicon.svg` y `pwa-*.png` derivados), `HeroIllustration.jsx` (portada), `AuthFrame.jsx` (marco de entrar/registro/invitación) y `DisclaimerNote` en `Layout.jsx` (aviso con diseño propio).
 - `components/icons.jsx`: íconos de Material como `SvgIcon` (sin `@mui/icons-material`).
 - `components/PatientShell.jsx` + `patientNav.js`: app de paciente con barra inferior en móvil (Inicio, Analizar, Historial, Diario, Más) y barra lateral en escritorio (≥ md), según `docs/wireframes/`. Las rutas de paciente son hijas del shell (`<Outlet/>`); `Layout.jsx` queda para páginas públicas y de administración.
 - PWA con `vite-plugin-pwa`: solo precache de estáticos; `scripts/check-sw.mjs` (`npm run check:sw`) falla si el SW cachea algo más.

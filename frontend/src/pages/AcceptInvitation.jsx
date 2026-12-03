@@ -2,7 +2,7 @@ import { Alert, Button, CircularProgress, Paper, Stack, TextField, Typography } 
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
-import Layout from '../components/Layout';
+import AuthFrame from '../components/AuthFrame';
 
 const MIN_LENGTH = 12;
 
@@ -49,8 +49,8 @@ export default function AcceptInvitation() {
   const ready = password.length >= MIN_LENGTH && password === repeat;
 
   return (
-    <Layout>
-      <Paper sx={{ p: 3, maxWidth: 480, mx: 'auto' }}>
+    <AuthFrame maxWidth={480}>
+      <Paper sx={{ p: { xs: 3, sm: 4 } }}>
         <Stack spacing={2}>
           <Typography variant="h5" component="h1">
             {info?.purpose === 'reset' ? 'Restablece tu acceso' : 'Activa tu cuenta'}
@@ -99,6 +99,6 @@ export default function AcceptInvitation() {
           )}
         </Stack>
       </Paper>
-    </Layout>
+    </AuthFrame>
   );
 }
