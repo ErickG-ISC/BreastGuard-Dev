@@ -47,7 +47,7 @@ proyecto escolar: herramienta de apoyo al diagnóstico, nunca un diagnóstico.
 |---|---|---|---|
 | GHSA-3qf3-8w2g-rqmx (PYSEC-2026-4298) | `python-jose` 3.5.0 | Requiere que la app verifique con una llave **pública** y sin restringir algoritmos. BreastGuard usa solo HS256 con un secreto simétrico y `algorithms=["HS256"]` | Migrar a PyJWT, un cambio pequeño en `services/auth.py` y `unsubscribe.py`. Queda propuesto, no hecho, para no tocar la autenticación antes de la demo |
 | CVE-2024-23342 (PYSEC-2026-1325) | `ecdsa` 0.19.2 (dependencia de python-jose) | Ataque de tiempo al **firmar** con ECDSA P-256. La app nunca firma con ECDSA | Desaparece al migrar a PyJWT |
-| 2 bajas y 4 moderadas de npm | `vite-plugin-pwa` → `workbox-build`, `glob`, `minimatch`, `deepmerge`, `@rollup/plugin-node-resolve` | Solo se usan al **compilar** la PWA; nada llega al navegador | Actualizar cuando `vite-plugin-pwa` publique una versión compatible (la sugerencia de npm es bajar una versión mayor) |
+| 4 moderadas de npm (`npm audit`, 2026-12-03) | `vite-plugin-pwa` → `workbox-build`, `glob`, `minimatch`, `deepmerge`, `@rollup/plugin-node-resolve` | Solo se usan al **compilar** la PWA; nada llega al navegador | Actualizar cuando `vite-plugin-pwa` publique una versión compatible (la sugerencia de npm es bajar una versión mayor) |
 
 ## Producto
 - **`/images`** sigue aceptando personal (devuelve vacío o 404 por RLS); restringirlo a pacientes rompe pruebas de la Semana 1 y quedó pendiente.
