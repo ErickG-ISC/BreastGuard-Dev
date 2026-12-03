@@ -7,7 +7,9 @@ ml/datos/busi/ sin máscaras. Si UNA sola difiere, termina con código 1: no se 
 
 Uso (entorno del servidor: requirements.txt):
     python ml/check_preprocess_cv2.py --reference ml/candidato/out/reference_tensors.npz \
-        [--busi ml/datos/busi]
+        [--busi ml/datos/busi] \
+        [--busbra ml/datos/busbra --particion ml/finetune/particion_busbra.csv]
+Con --busbra, las mismas imágenes que la equivalencia: pacientes de entrenamiento y validación.
 """
 
 import argparse
@@ -24,12 +26,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--busi", type=Path)
+    parser.add_argument("--busbra", type=Path)
+    parser.add_argument("--particion", type=Path)
     args = parser.parse_args()
 
     sys.path.insert(0, str(REPO))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import cv2
-    from check_busi_equivalence import busi_images, synthetic_images
+    from check_busi_equivalence import busbra_images, busi_images, synthetic_images
 
     from backend.app.ml.preprocess import gray3_area_imagenet
 
@@ -38,6 +42,8 @@ def main() -> None:
     images = synthetic_images(REPO)
     if args.busi and args.busi.is_dir():
         images += busi_images(args.busi)[0]
+    if args.busbra:
+        images += busbra_images(args.busbra, args.particion)[0]
 
     checked, different, missing = 0, [], []
     for name, gray in images:
