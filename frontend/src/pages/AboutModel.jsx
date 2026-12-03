@@ -28,6 +28,11 @@ const TRAINING = {
   classes_order: 'Orden de clases del modelo',
   input: 'Entrada',
   architecture: 'Arquitectura',
+  base_model: 'Modelo base',
+  partition: 'Partición',
+  procedure: 'Procedimiento',
+  test_protocol: 'Protocolo de la prueba',
+  base_model_reported_metrics: 'Métricas reportadas del modelo base',
 };
 const SOURCE = { origin: 'Origen', license: 'Licencia', dataset: 'Datos' };
 
@@ -58,7 +63,9 @@ function value(v) {
 
 function Section({ title, children }) {
   return (
-    <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+    // overflowWrap: los textos de la ficha pueden traer cadenas largas sin espacios (SHA-256,
+    // DOI) que a 390 px desbordarían la página
+    <Paper sx={{ p: { xs: 2, sm: 3 }, overflowWrap: 'anywhere' }}>
       <Stack spacing={1.5}>
         <Typography variant="h6" component="h2">
           {title}
@@ -149,18 +156,17 @@ function Metrics({ metrics, classes }) {
   );
 }
 
-// Evaluaciones medidas por el equipo (ficha, ADR 0017). Cada una dice si está verificada: una
-// evaluación sobre el conjunto de entrenamiento no es una estimación sobre datos nuevos.
+// Evaluaciones medidas por el equipo (ficha, ADR 0017 y 0018). Cada una dice si está verificada
+// (una evaluación sobre el conjunto de entrenamiento no es una estimación sobre datos nuevos) y si
+// es interna (mismo hospital y equipos que el entrenamiento: no es una validación externa).
 function Evaluations({ evaluations }) {
   const external = evaluations.some((e) => e.kind === 'externa');
   return (
     <Section title="Evaluaciones del equipo de BreastGuard">
-      {external && (
-        <Alert severity="warning">
-          El desempeño cae fuera del hospital de entrenamiento. Es un prototipo educativo no validado
-          clínicamente.
-        </Alert>
-      )}
+      <Alert severity="warning">
+        {external && 'El desempeño cae fuera del hospital de entrenamiento. '}
+        Es un prototipo educativo no validado clínicamente.
+      </Alert>
       {evaluations.map((e) => (
         <Stack key={e.dataset} spacing={0.5}>
           <Typography variant="subtitle2" component="h3">
@@ -171,6 +177,11 @@ function Evaluations({ evaluations }) {
               ? `Verificada por el equipo (${e.measured_by}${e.date ? `, ${e.date}` : ''}).`
               : 'No verificada: no es una estimación sobre datos nuevos.'}
           </Typography>
+          {e.kind === 'interna' && e.verified_by_team && (
+            <Typography variant="body2" color="warning.main">
+              Evaluación interna: no es una validación externa.
+            </Typography>
+          )}
           <Typography variant="body2">
             {e.n} pacientes o imágenes
             {Object.keys(e.per_class_counts || {}).length > 0 &&

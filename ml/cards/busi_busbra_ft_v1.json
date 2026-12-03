@@ -1,0 +1,133 @@
+{
+  "model_version": "busi_busbra_ft_v1",
+  "is_demo": false,
+  "runtime": "onnx",
+  "output": "logits",
+  "classes": [
+    "benign",
+    "malignant",
+    "normal"
+  ],
+  "input_size": [
+    224,
+    224
+  ],
+  "color_mode": "grayscale",
+  "preprocessing": "gray3_area_imagenet",
+  "preprocessing_version": 2,
+  "files": {
+    "model.onnx": "40efcfaa9ca4c89409b6a75b9084ba8c7d10443167c0b8e58e7da1e887ee85a8"
+  },
+  "description": "EfficientNet-B0 (torchvision) con cabeza de clasificación de 3 clases. Derivado del modelo BUSI de Onco AI y ajustado (fine-tuning) por el equipo de BreastGuard con BUSI y BUS-BRA; convertido a ONNX sin la cabeza de segmentación, con equivalencia verificada (ADR 0017 y 0018). Prototipo educativo no validado clínicamente.",
+  "intended_use": "Prototipo educativo de apoyo en ecografía mamaria, no validado clínicamente. Solo ecografía: no está validado para mastografías. Una predicción \"normal\" nunca se muestra como resultado: sale como no concluyente, porque el modelo no puede descartar hallazgos.",
+  "source": {
+    "origin": "Derivado del modelo de Onco AI [confirmar autoría y licencia]; ajustado por el equipo de BreastGuard",
+    "license": "[confirmar autoría y licencia] (modelo base); datos de ajuste BUS-BRA bajo CC BY 4.0",
+    "dataset": "BUSI (Al-Dhabyani et al., Data in Brief 28 (2020) 104863) y BUS-BRA (Gómez-Flores et al., Medical Physics 51 (2024) 3110-3123, doi:10.1002/mp.16812; datos en Zenodo, doi:10.5281/zenodo.8231412, CC BY 4.0)"
+  },
+  "trained_at": "2026-11-25T07:23:15.355739+00:00",
+  "training": {
+    "base_model": "busi_efficientnet_b0_v1 de Onco AI (SHA-256 del checkpoint 1dc27e21d1d780ef2c148c1248cf9ebc9a0f3f9aa50d70be6c8113a6dfd4832a)",
+    "dataset": "BUSI (entrenamiento y validación, 85/15 por imagen; único origen de la clase normal) y BUS-BRA (benignas y malignas)",
+    "partition": "BUS-BRA por paciente 60/20/20 (639 / 214 / 211 pacientes), estratificada por patología y equipo, semilla 20261124; todas las imágenes de cada paciente en una sola partición (ml/finetune/particion_busbra.csv)",
+    "procedure": "Tres etapas (clasificador; últimos bloques; toda la red), pérdida con pesos por clase, BatchNorm congelado, aumento realista de ecografía y parada temprana con el AUROC de maligno en la validación de BUS-BRA; mejor época: 17",
+    "test_protocol": "Criterios fijados antes de ver la prueba (AUROC de maligno >= 0.85, sin empeorar frente al modelo anterior en los mismos pacientes y sin alarma de atajo por la fuente); la prueba se usó una sola vez (sello del 2026-11-25) y nada se ajustó después",
+    "classes_order": "benign, malignant, normal",
+    "input": "224 x 224, escala de grises replicada en 3 canales, normalización ImageNet",
+    "base_model_reported_metrics": "Onco AI reportó para el modelo base accuracy 0.8205 y recall maligno 0.8485 (no verificadas por el equipo; son de otro modelo)"
+  },
+  "metrics": {
+    "auroc_malignant": 0.875,
+    "recall_malignant": 0.75,
+    "specificity": 0.867,
+    "confusion_matrix": [
+      [124, 19, 0],
+      [17, 51, 0],
+      [0, 0, 0]
+    ],
+    "test_set": "Prueba de BUS-BRA: 211 pacientes (143 benignas, 68 malignas), una imagen por paciente",
+    "reported_by": "Equipo de BreastGuard",
+    "verified_by_team": true,
+    "notes": "Maligno contra el resto. Matriz: filas = clase real (benigno, maligno, normal), columnas = clase predicha; la fila normal está vacía porque BUS-BRA no tiene imágenes normales. NO es una validación externa: los pacientes son distintos, pero del mismo hospital y equipos que parte del entrenamiento. Intervalos bootstrap del 95 % en las evaluaciones."
+  },
+  "limitations": [
+    "No es una validación externa: la prueba viene del mismo hospital y de los mismos equipos que parte del entrenamiento. El modelo anterior sí mostró una caída fuera del hospital de entrenamiento (AUROC 0.679 en BUS-BRA), así que el desempeño en otros hospitales y equipos es desconocido.",
+    "Prototipo educativo no validado clínicamente.",
+    "La confianza no está calibrada: los porcentajes no son probabilidades calibradas.",
+    "La clase normal no tiene validación independiente: sus únicos ejemplos son de BUSI.",
+    "Las imágenes públicas de BUSI usadas en la demo estuvieron en el entrenamiento: su resultado no indica el desempeño.",
+    "En la prueba, 8 de 68 cánceres saldrían como \"patrón compatible con una lesión benigna\".",
+    "Solo ecografía mamaria; no está validado para mastografías.",
+    "No incluye la segmentación ni las medidas de la lesión del modelo de origen."
+  ],
+  "evaluations": [
+    {
+      "dataset": "BUS-BRA (prueba del fine-tuning)",
+      "kind": "interna",
+      "measured_by": "Equipo de BreastGuard",
+      "date": "2026-11-25",
+      "verified_by_team": true,
+      "n": 211,
+      "per_class_counts": {
+        "benign": 143,
+        "malignant": 68
+      },
+      "metrics": {
+        "auroc_malignant": 0.875,
+        "recall_malignant": 0.75,
+        "specificity": 0.867
+      },
+      "intervals_95": {
+        "auroc_malignant": [
+          0.82,
+          0.919
+        ],
+        "recall_malignant": [
+          0.647,
+          0.838
+        ],
+        "specificity": [
+          0.811,
+          0.916
+        ]
+      },
+      "notes": "211 pacientes, una imagen por paciente, nunca vistos al entrenar ni al elegir la época. No es una validación externa: mismo hospital y equipos que parte del entrenamiento. Criterios fijados antes de la prueba, usada una sola vez. Intervalos bootstrap del 95 %."
+    },
+    {
+      "dataset": "BUS-BRA (prueba), equipo GE Logiq 5",
+      "kind": "interna",
+      "measured_by": "Equipo de BreastGuard",
+      "date": "2026-11-25",
+      "verified_by_team": true,
+      "n": 98,
+      "per_class_counts": {
+        "benign": 70,
+        "malignant": 28
+      },
+      "metrics": {
+        "auroc_malignant": 0.884,
+        "recall_malignant": 0.643,
+        "specificity": 0.943
+      },
+      "notes": "Subconjunto de la prueba; solo estimación puntual (sin intervalos). Los equipos Toshiba Aplio 300 (14 pacientes) y U-Systems (2) son demasiado pocos para interpretarse."
+    },
+    {
+      "dataset": "BUS-BRA (prueba), equipo GE Logiq 7",
+      "kind": "interna",
+      "measured_by": "Equipo de BreastGuard",
+      "date": "2026-11-25",
+      "verified_by_team": true,
+      "n": 97,
+      "per_class_counts": {
+        "benign": 65,
+        "malignant": 32
+      },
+      "metrics": {
+        "auroc_malignant": 0.844,
+        "recall_malignant": 0.781,
+        "specificity": 0.769
+      },
+      "notes": "Subconjunto de la prueba; solo estimación puntual (sin intervalos). Los equipos Toshiba Aplio 300 (14 pacientes) y U-Systems (2) son demasiado pocos para interpretarse."
+    }
+  ]
+}

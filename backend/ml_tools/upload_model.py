@@ -7,6 +7,9 @@ Sube model_card.json y los archivos que lista la ficha bajo {MODEL_BUCKET}/{mode
 Antes de subir valida la ficha y los sha256 IGUAL que el servidor (`loader._verify`), y se niega a
 sobrescribir una versión que ya está en el bucket: un análisis guardado con esa versión debe
 seguir significando el mismo modelo (ADR 0014). Para un modelo distinto, usa otra model_version.
+
+La ficha se sube AL FINAL: si la red corta a medias, el prefijo queda sin ficha (incompleto y
+evidente) y nunca con una ficha que apunte a pesos que no están. Timeout amplio para el .onnx.
 """
 
 import argparse
@@ -16,6 +19,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+UPLOAD_TIMEOUT_SECONDS = 600
+
 
 def main() -> None:
     load_dotenv()
@@ -24,9 +29,14 @@ def main() -> None:
     args = parser.parse_args()
 
     from supabase import create_client
+    from supabase.lib.client_options import SyncClientOptions
 
     bucket_name = os.environ.get("MODEL_BUCKET", "ml-models")
-    client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_KEY"])
+    client = create_client(
+        os.environ["SUPABASE_URL"],
+        os.environ["SUPABASE_KEY"],
+        options=SyncClientOptions(storage_client_timeout=UPLOAD_TIMEOUT_SECONDS),
+    )
     existing = {b.name: b for b in client.storage.list_buckets()}
     if bucket_name not in existing:
         client.storage.create_bucket(bucket_name, options={"public": False})
@@ -45,7 +55,7 @@ def main() -> None:
             f"La versión {prefix!r} ya existe en el bucket: no se sobrescribe. "
             "Usa otra model_version para un modelo distinto."
         )
-    for name in ["model_card.json", *card["files"]]:
+    for name in [*card["files"], "model_card.json"]:  # la ficha, la última
         data = (args.model_dir / name).read_bytes()
         bucket.upload(
             f"{prefix}/{name}",

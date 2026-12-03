@@ -296,3 +296,62 @@ class TestEvaluaciones:
         with pytest.raises(ModelCardError):
             card(artifact_version="../x")
         assert card().artifact_version == "real-1"  # por defecto, la versión de la ficha
+
+
+def test_ficha_del_fine_tuning_es_honesta():
+    """busi_busbra_ft_v1 (ADR 0018): pesos nuevos, métricas del equipo verificadas en la prueba de
+    BUS-BRA, pero INTERNAS (mismo hospital), con origen y licencia por confirmar y sus límites."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "ml" / "cards" / "busi_busbra_ft_v1.json"
+    card = ModelCard.from_dict(json.loads(path.read_text(encoding="utf-8")))
+    view = card.public_view()
+    assert card.model_version == "busi_busbra_ft_v1"
+    assert card.artifact_version == card.model_version  # pesos propios, no los de v1
+    assert card.calibration.temperature == 1.0 and view["calibrated"] is False
+    # Origen y licencia: el modelo base sigue sin confirmar; BUS-BRA citado con su licencia
+    assert "[confirmar autoría y licencia]" in view["source"]["origin"]
+    assert "[confirmar autoría y licencia]" in view["source"]["license"]
+    assert "CC BY 4.0" in view["source"]["license"]
+    assert "10.1002/mp.16812" in view["source"]["dataset"]
+    assert "10.5281/zenodo.8231412" in view["source"]["dataset"]
+    # Métricas MEDIDAS por el equipo: verificadas, y dicen que no es una validación externa
+    assert view["metrics"]["verified_by_team"] is True
+    assert view["metrics"]["auroc_malignant"] == 0.875
+    assert "no es una validación externa" in view["metrics"]["notes"].lower()
+    evaluations = view["evaluations"]
+    assert evaluations and all(
+        e["kind"] == "interna" and e["verified_by_team"] is True for e in evaluations
+    )
+    test = evaluations[0]
+    assert test["n"] == 211 and test["per_class_counts"] == {"benigno": 143, "maligno": 68}
+    assert test["intervals_95"]["auroc_malignant"] == [0.82, 0.919]
+    # Límites que no pueden faltar
+    text = " ".join(view["limitations"]).lower()
+    for phrase in (
+        "no es una validación externa",
+        "0.679",
+        "no está calibrada",
+        "clase normal no tiene validación independiente",
+        "demo estuvieron en el entrenamiento",
+        "8 de 68",
+        "no validado clínicamente",
+        "mastografías",
+    ):
+        assert phrase in text, phrase
+
+
+def test_render_yaml_fija_la_ficha_versionada():
+    """MODEL_PREFIX y MODEL_CARD_SHA256 de render.yaml: una ficha versionada con ese SHA-256."""
+    import hashlib
+    import re
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[2]
+    text = (repo / "render.yaml").read_text(encoding="utf-8")
+    prefix = re.search(r"key: MODEL_PREFIX\s+value: (\S+)", text).group(1)
+    pinned = re.search(r"key: MODEL_CARD_SHA256\s+value: ([0-9a-f]{64})", text).group(1)
+    card = repo / "ml" / "cards" / f"{prefix}.json"
+    assert card.exists(), f"render.yaml apunta a {prefix}, sin ficha en ml/cards/"
+    assert hashlib.sha256(card.read_bytes()).hexdigest() == pinned

@@ -55,13 +55,14 @@ CLAUDE.md. Todo con **datos sintéticos**: ninguna imagen ni dato de pacientes r
 - [ ] **Dos o tres ecografías PÚBLICAS de BUSI** a mano, por ejemplo una benigna y una maligna
   (no máscaras: sin `_mask` en el nombre), y un **DICOM sintético** generado con
   `tests/dicom_helpers.make_dicom`.
-  - **Por qué BUSI:** con el modelo real (`busi_efficientnet_b0_v1`, ADR 0017), una ecografía
+  - **Por qué BUSI:** con el modelo real (`busi_busbra_ft_v1`, ADR 0018), una ecografía
     sintética de ruido da una confianza baja y el resultado sale "no concluyente".
   - **De dónde:** BUSI (Al-Dhabyani W., Gomaa M., Khaled H., Fahmy A. *Dataset of breast ultrasound
     images*. Data in Brief 28, 2020, 104863). Se descarga de la fuente pública y se guarda en
     `ml/datos/busi/`, que no se versiona.
-  - **Cuidado al presentar:** el modelo pudo haber visto esas imágenes al entrenarse, así que un
-    acierto con ellas no demuestra nada.
+  - **Cuidado al presentar:** el modelo ajustado (`busi_busbra_ft_v1`, ADR 0018) **sí vio**
+    imágenes de BUSI al entrenarse, y el de origen probablemente también. Un acierto con ellas no
+    demuestra nada; dilo así en la demo.
 
 ## Guion (≈ 15 min)
 
@@ -77,9 +78,10 @@ CLAUDE.md. Todo con **datos sintéticos**: ninguna imagen ni dato de pacientes r
 | — | resto | — | Preguntas. |
 
 Frases clave:
-- "El modelo es un EfficientNet-B0 entrenado con BUSI por Onco AI y convertido por nosotros a ONNX, con
-  equivalencia verificada. Sus métricas son las del origen, **no verificadas por el equipo**, y la
-  confianza no está calibrada (ver "Acerca del modelo")."
+- "El modelo parte de un EfficientNet-B0 de Onco AI entrenado con BUSI. Nosotros lo ajustamos con
+  BUS-BRA y lo convertimos a ONNX con equivalencia verificada. En 211 pacientes de prueba que nunca
+  vio, el AUROC fue 0.875, pero esos pacientes son del mismo hospital que parte del entrenamiento:
+  **no es una validación externa**, y la confianza no está calibrada (ver "Acerca del modelo")."
 - "Nunca guardamos el DICOM original ni datos personales del estudio."
 - "La copia que importa la doctora es de su institución; el código sirve una sola vez."
 

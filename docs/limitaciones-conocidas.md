@@ -1,10 +1,18 @@
 # Limitaciones conocidas
 
-Lo que BreastGuard **no** hace o hace de forma limitada, al cierre de la Semana 5. Es un
+Lo que BreastGuard **no** hace o hace de forma limitada, al cierre de la Semana 6. Es un
 proyecto escolar: herramienta de apoyo al diagnóstico, nunca un diagnóstico.
 
 ## Modelo y resultados
-- **Modelo BUSI de Onco AI** (`busi_efficientnet_b0_v1`, ADR 0017):
+- **Modelo ajustado por el equipo** (`busi_busbra_ft_v1`, ADR 0018), el que se propone desplegar:
+  - **no es una validación externa:** su prueba (211 pacientes de BUS-BRA: AUROC 0.875, IC 0.820–0.919; recall maligno 0.750; especificidad 0.867) viene del mismo hospital y de los mismos equipos que parte del entrenamiento. El modelo anterior sí cayó fuera del hospital de entrenamiento (AUROC 0.679), así que **el desempeño en otros hospitales es desconocido**;
+  - **confianza sin calibrar;**
+  - **la clase normal no tiene validación independiente:** sus únicos ejemplos son de BUSI;
+  - **las imágenes de BUSI de la demo estuvieron en el entrenamiento:** un acierto con ellas no demuestra nada;
+  - **puede tranquilizar a pacientes con cáncer:** en la prueba, 8 de 68 cánceres saldrían como "patrón compatible con una lesión benigna" (con el modelo anterior, 1 de 68, porque casi todo le salía no concluyente);
+  - **autoría y licencia del modelo base por confirmar;** BUS-BRA, bajo CC BY 4.0;
+  - **es un prototipo educativo no validado clínicamente.**
+- **Modelo BUSI de Onco AI** (`busi_efficientnet_b0_v1` y su ficha v1.1, ADR 0017; queda en el bucket para volver atrás):
   - **métricas del origen no verificadas por el equipo:** se desconocen la partición y el tamaño de la prueba, y no hay intervalos;
   - **confianza sin calibrar;**
   - **autoría y licencia por confirmar;**

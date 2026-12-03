@@ -96,8 +96,31 @@ class ModelContractError(ValueError):
 ONNX_OUTPUTS = ("class_logits", "class_cams")
 
 
+def onnx_session_options():
+    """Opciones de la sesión ONNX del servidor: solo CPU, un hilo, sin arena y nivel EXTENDED.
+
+    EXTENDED y no ALL: con ALL, las optimizaciones de disposición cambian el orden de las sumas en
+    float32 y 32 de 780 imágenes de BUSI quedaban fuera de la tolerancia de equivalencia con
+    PyTorch (logits hasta 1.4e-3); con EXTENDED, 0 de 780 (ADR 0017). La prueba de equivalencia
+    usa esta misma función, así que lo que se verifica es lo que se sirve.
+    """
+    import onnxruntime as ort
+
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 1
+    options.inter_op_num_threads = 1
+    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    options.enable_cpu_mem_arena = False
+    options.log_severity_level = 3
+    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
+    return options
+
+
 class OnnxPredictor:
     """Modelo ONNX (ADR 0017): logits (N, C) y mapas de activación de clase (N, C, h, w).
+
+    - Las opciones de la sesión salen de `onnx_session_options()`, las MISMAS que usa la prueba
+      de equivalencia (ml/check_busi_equivalence.py).
 
     - Sesión ÚNICA (se crea en el lifespan), solo CPU, un hilo y sin el arena de memoria de
       onnxruntime (en 512 MB pesa más la memoria retenida que la velocidad).
@@ -113,18 +136,10 @@ class OnnxPredictor:
         import onnxruntime as ort
 
         self.card = card
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 1
-        options.inter_op_num_threads = 1
-        options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-        options.enable_cpu_mem_arena = False
-        options.log_severity_level = 3
-        # EXTENDED y no ALL: con ALL, las optimizaciones de disposición cambian el orden de las
-        # sumas en float32 y 32 de 780 imágenes de BUSI quedaban fuera de la tolerancia de
-        # equivalencia con PyTorch (logits hasta 1.4e-3); con EXTENDED, 0 de 780 (ADR 0017)
-        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
         self._session = ort.InferenceSession(
-            str(model_dir / "model.onnx"), sess_options=options, providers=["CPUExecutionProvider"]
+            str(model_dir / "model.onnx"),
+            sess_options=onnx_session_options(),
+            providers=["CPUExecutionProvider"],
         )
         self._check_contract()
         self._lock = threading.Lock()

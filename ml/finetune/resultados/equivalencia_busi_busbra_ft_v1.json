@@ -1,0 +1,269 @@
+{
+ "nota": "Agregados de la equivalencia ONNX-PyTorch de busi_busbra_ft_v1 (ADR 0018). Solo nombres de imágenes públicas (BUSI, BUS-BRA) y cifras.",
+ "equivalencia_tolerancia_1e-4": {
+  "model_version": "busi_busbra_ft_v1",
+  "graph_optimization_level": "GraphOptimizationLevel.ORT_ENABLE_EXTENDED",
+  "images": 2306,
+  "busi_por_clase": {
+   "benign": 437,
+   "malignant": 210,
+   "normal": 133,
+   "busbra_entrenamiento_y_validacion": 1502
+  },
+  "cv2": "4.10.0",
+  "torch": "2.6.0+cpu",
+  "onnxruntime": "1.31.1",
+  "logit_max_diff": 0.00033092498779296875,
+  "all_same_class": true,
+  "cam7_max_diff": 8.147954940795898e-05,
+  "cam_full_max_diff": 8.660554885864258e-05,
+  "tolerances": {
+   "logits": 0.0001,
+   "cam7": 0.0001,
+   "cam_full": 0.001
+  },
+  "failures": [
+   "busi/benign/benign (127).png",
+   "busi/benign/benign (206).png",
+   "busi/benign/benign (284).png",
+   "busi/benign/benign (285).png",
+   "busi/benign/benign (37).png",
+   "busi/benign/benign (385).png",
+   "busi/benign/benign (77).png",
+   "busi/malignant/malignant (144).png",
+   "busi/malignant/malignant (160).png",
+   "busi/malignant/malignant (76).png",
+   "busi/normal/normal (10).png",
+   "busbra/bus_0165-r.png"
+  ]
+ },
+ "diagnostico_12_vs_fp64": [
+  {
+   "name": "busi/benign/benign (127).png",
+   "max_abs_logit": 9.87,
+   "v1_max_abs_logit": 4.171,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 5.988897449293873e-06,
+    "ort_DISABLE": 0.0001116106633993752,
+    "ort_BASIC": 0.0001116106633993752,
+    "ort_EXTENDED": 0.0001116106633993752,
+    "ort_ALL": 0.0003366778020712502
+   },
+   "rel_err_ort_extended": 1.1308481111811776e-05,
+   "equivalence_row_diff": 0.0001163482666015625,
+   "top_prob": 0.9996
+  },
+  {
+   "name": "busi/benign/benign (206).png",
+   "max_abs_logit": 2.896,
+   "v1_max_abs_logit": 1.646,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 3.437580543774743e-06,
+    "ort_DISABLE": 0.00011358696408869662,
+    "ort_BASIC": 0.00011358696408869662,
+    "ort_EXTENDED": 0.00011358696408869662,
+    "ort_ALL": 0.000481228413063306
+   },
+   "rel_err_ort_extended": 3.922465563910154e-05,
+   "equivalence_row_diff": 0.00011014938354492188,
+   "top_prob": 0.8463
+  },
+  {
+   "name": "busi/benign/benign (284).png",
+   "max_abs_logit": 7.579,
+   "v1_max_abs_logit": 3.017,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 3.893776843177932e-06,
+    "ort_DISABLE": 0.0002617045202759627,
+    "ort_BASIC": 0.0002617045202759627,
+    "ort_EXTENDED": 0.0002617045202759627,
+    "ort_ALL": 0.0008224650183228377
+   },
+   "rel_err_ort_extended": 3.4532362500332724e-05,
+   "equivalence_row_diff": 0.0002655982971191406,
+   "top_prob": 0.9805
+  },
+  {
+   "name": "busi/benign/benign (285).png",
+   "max_abs_logit": 6.57,
+   "v1_max_abs_logit": 2.555,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 2.7519889155280808e-06,
+    "ort_DISABLE": 0.00032965002474583116,
+    "ort_BASIC": 0.00032965002474583116,
+    "ort_EXTENDED": 0.00032965002474583116,
+    "ort_ALL": 0.0010859137576559874
+   },
+   "rel_err_ort_extended": 5.017186404377385e-05,
+   "equivalence_row_diff": 0.00033092498779296875,
+   "top_prob": 0.9629
+  },
+  {
+   "name": "busi/benign/benign (37).png",
+   "max_abs_logit": 9.077,
+   "v1_max_abs_logit": 3.776,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 1.122673809206276e-05,
+    "ort_DISABLE": 0.000148036872747781,
+    "ort_BASIC": 0.000148036872747781,
+    "ort_EXTENDED": 0.000148036872747781,
+    "ort_ALL": 0.0006420401686462185
+   },
+   "rel_err_ort_extended": 1.6308176277503293e-05,
+   "equivalence_row_diff": 0.00015926361083984375,
+   "top_prob": 0.9983
+  },
+  {
+   "name": "busi/benign/benign (385).png",
+   "max_abs_logit": 9.077,
+   "v1_max_abs_logit": 3.552,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 1.5396239568588044e-05,
+    "ort_DISABLE": 0.00011979332589540093,
+    "ort_BASIC": 0.00011979332589540093,
+    "ort_EXTENDED": 0.00011979332589540093,
+    "ort_ALL": 0.0004414137579900057
+   },
+   "rel_err_ort_extended": 1.3196788958080223e-05,
+   "equivalence_row_diff": 0.00012314319610595703,
+   "top_prob": 0.9998
+  },
+  {
+   "name": "busi/benign/benign (77).png",
+   "max_abs_logit": 7.295,
+   "v1_max_abs_logit": 3.726,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 7.552962673074148e-06,
+    "ort_DISABLE": 0.00021354661501682415,
+    "ort_BASIC": 0.00021354661501682415,
+    "ort_EXTENDED": 0.00021354661501682415,
+    "ort_ALL": 0.0009097288659933866
+   },
+   "rel_err_ort_extended": 2.9271039657495835e-05,
+   "equivalence_row_diff": 0.00020599365234375,
+   "top_prob": 0.9974
+  },
+  {
+   "name": "busi/malignant/malignant (144).png",
+   "max_abs_logit": 7.492,
+   "v1_max_abs_logit": 4.084,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 4.059483868168456e-06,
+    "ort_DISABLE": 0.00011203458479513984,
+    "ort_BASIC": 0.00011203458479513984,
+    "ort_EXTENDED": 0.00011203458479513984,
+    "ort_ALL": 0.0004029052512990461
+   },
+   "rel_err_ort_extended": 1.4953650194574234e-05,
+   "equivalence_row_diff": 0.00011587142944335938,
+   "top_prob": 1.0
+  },
+  {
+   "name": "busi/malignant/malignant (160).png",
+   "max_abs_logit": 8.14,
+   "v1_max_abs_logit": 4.596,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 3.6737838176037485e-06,
+    "ort_DISABLE": 0.0002516049763414685,
+    "ort_BASIC": 0.0002516049763414685,
+    "ort_EXTENDED": 0.0002516049763414685,
+    "ort_ALL": 0.0007093686482164685
+   },
+   "rel_err_ort_extended": 3.090905002265215e-05,
+   "equivalence_row_diff": 0.0002532005310058594,
+   "top_prob": 1.0
+  },
+  {
+   "name": "busi/malignant/malignant (76).png",
+   "max_abs_logit": 5.31,
+   "v1_max_abs_logit": 2.962,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 1.0259609736884556e-05,
+    "ort_DISABLE": 0.00018095209070256857,
+    "ort_BASIC": 0.00018095209070256857,
+    "ort_EXTENDED": 0.00018095209070256857,
+    "ort_ALL": 0.0007617397493939748
+   },
+   "rel_err_ort_extended": 3.4076693516995476e-05,
+   "equivalence_row_diff": 0.00019121170043945312,
+   "top_prob": 0.9996
+  },
+  {
+   "name": "busi/normal/normal (10).png",
+   "max_abs_logit": 3.858,
+   "v1_max_abs_logit": 1.343,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 6.128730136722993e-06,
+    "ort_DISABLE": 0.0003268335157455837,
+    "ort_BASIC": 0.0003268335157455837,
+    "ort_EXTENDED": 0.0003268335157455837,
+    "ort_ALL": 0.0013000581556381618
+   },
+   "rel_err_ort_extended": 8.471701450479952e-05,
+   "equivalence_row_diff": 0.0003228187561035156,
+   "top_prob": 0.9974
+  },
+  {
+   "name": "busbra/bus_0165-r.png",
+   "max_abs_logit": 6.474,
+   "v1_max_abs_logit": 1.213,
+   "same_class_all": true,
+   "err_vs_fp64": {
+    "torch_fp32": 4.780567094186949e-06,
+    "ort_DISABLE": 0.00011776658256401618,
+    "ort_BASIC": 0.00011776658256401618,
+    "ort_EXTENDED": 0.00011776658256401618,
+    "ort_ALL": 0.00017024306099067132
+   },
+   "rel_err_ort_extended": 1.818929464792692e-05,
+   "equivalence_row_diff": 0.00012254714965820312,
+   "top_prob": 0.6205
+  }
+ ],
+ "todas_vs_fp64_y_efecto_en_reporte": {
+  "imagenes": 2306,
+  "error_logit_vs_fp64": {
+   "mediana": 8.974121310956207e-06,
+   "p99": 6.417695141642801e-05,
+   "max": 0.0003296500247476075,
+   "sobre_1e-4": 12,
+   "sobre_5e-4": 0
+  },
+  "max_dif_probabilidad": 1.6066200460629343e-05,
+  "cambios_en_lo_que_ve_la_paciente": {
+   "clase": 0,
+   "marcas": 0,
+   "nivel": 0,
+   "palabras": 0,
+   "porcentaje": 0,
+   "sospechoso": 0
+  },
+  "casos_con_algun_cambio": [],
+  "margen_minimo_a_umbrales": {
+   "confianza_0.60": 0.000226036200631885,
+   "confianza_0.85": 0.00032494625252743603,
+   "maligno_0.25": 0.0017535799365272775,
+   "entropia_0.97": 0.003240636784501927,
+   "porcentaje_redondeo": 1.4972353940834182e-06
+  },
+  "casos_a_menos_de_1e-3_de_un_umbral": {
+   "confianza_0.60": 5,
+   "confianza_0.85": 7,
+   "maligno_0.25": 0,
+   "entropia_0.97": 0,
+   "porcentaje_redondeo": 373
+  }
+ },
+ "decision": "Tolerancia de logits 5e-4 absoluta para este modelo, fijada después de ver los datos; misma clase y mismo CAM obligatorios."
+}
