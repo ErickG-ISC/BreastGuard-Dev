@@ -151,6 +151,16 @@ def browser():
         chromium.close()
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    """Todas las personas de la prueba entran desde 127.0.0.1: el límite por IP (10 inicios de
+    sesión por minuto) no debe arrastrarse de una prueba a otra (como en tests/conftest.py)."""
+    from backend.app.api.rate_limit import limiter
+
+    limiter.reset()
+    yield
+
+
 @pytest.fixture
 def new_page(browser):
     """Cada actor en su propio contexto (sesión aislada), en ancho móvil o de escritorio."""

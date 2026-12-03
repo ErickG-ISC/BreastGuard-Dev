@@ -17,7 +17,7 @@ Todos los correos y contraseñas de este documento son **ejemplos falsos** (`ana
 
 Así lo garantiza el sistema:
 - **La base hace cumplir el aislamiento**, no la pantalla. Postgres aplica Row Level Security forzado, y el tenant, el usuario y el rol salen solo del token de sesión verificado (ADR 0002, 0003 y 0009).
-- **Si alguien pide algo ajeno, recibe un 404**, el mismo que si no existiera, y el intento queda en la auditoría.
+- **Si alguien pide un dato ajeno de una pantalla a la que su rol sí tiene acceso** (por ejemplo, la ficha de otra médica), **recibe un 404**, el mismo que si no existiera, y el intento queda en la auditoría. **Si su rol no tiene acceso a esa pantalla** (una administradora en el panel médico), recibe un 403.
 
 ---
 

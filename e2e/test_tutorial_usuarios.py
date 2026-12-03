@@ -118,6 +118,12 @@ def test_tutorial_de_punta_a_punta(stack, new_page):
     outsider.goto(patient_url)
     expect(outsider.get_by_text("Paciente no encontrada")).to_be_visible()
 
+    # Cuatro personas ya entraron desde la misma IP de prueba; en la vida real serían IPs
+    # distintas y no comparten el límite de 10 inicios de sesión por minuto
+    from backend.app.api.rate_limit import limiter
+
+    limiter.reset()
+
     # 6. Restablecer acceso: la contraseña anterior deja de servir; nuevo enlace de 2 h
     admin.reload()
     admin.get_by_role("button", name="Acciones para Laura Ejemplo").click()

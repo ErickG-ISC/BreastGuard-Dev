@@ -33,6 +33,7 @@ Cuenta de MÉDICO DE PRUEBA para las demos (docs/tutorial-usuarios-y-tenants.md)
 
 import argparse
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -59,6 +60,7 @@ _EARLY_ENV_FILE = _env_file_from_argv(sys.argv) if __name__ == "__main__" else N
 if _EARLY_ENV_FILE is not None and _EARLY_ENV_FILE.is_file():
     load_dotenv(_EARLY_ENV_FILE, override=True)
 
+from pydantic import ValidationError  # noqa: E402
 from sqlalchemy import Engine, create_engine, func, select  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
@@ -84,6 +86,8 @@ CREDENTIALS_DIR = REPO / "demo-credenciales"  # ignorado por git (.gitignore)
 DOCTOR_INDEX = 1  # posición de la "Dra. Demo Uno" en STAFF: la responsable de las pacientes
 PASSWORD_ENV = "DEMO_DOCTOR_PASSWORD"
 PASSWORD_MIN = 16
+PASSWORD_MAX_BYTES = 72
+DEMO_SLUG = re.compile(r"demo-[a-z0-9][a-z0-9-]{0,35}")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 STAFF = (
     ("tenant_admin", "Administración Demo"),
@@ -115,6 +119,9 @@ def _check_slug(slug: str) -> None:
         raise DemoError(
             f"Por seguridad, el tenant de demostración debe empezar por {DEMO_PREFIX!r}"
         )
+    # Mismo formato que la base (ck_tenants_slug); además es parte de un nombre de archivo
+    if not DEMO_SLUG.fullmatch(slug):
+        raise DemoError("Slug inválido: demo- y luego minúsculas, números y guiones")
 
 
 def _event(
@@ -287,6 +294,8 @@ def new_password() -> str:
     if chosen is not None:
         if len(chosen) < PASSWORD_MIN:
             raise DemoError(f"{PASSWORD_ENV} debe tener al menos {PASSWORD_MIN} caracteres")
+        if len(chosen.encode("utf-8")) > PASSWORD_MAX_BYTES:  # límite de bcrypt; sin el valor
+            raise DemoError(f"{PASSWORD_ENV} no puede superar {PASSWORD_MAX_BYTES} bytes")
         return chosen
     return secrets.token_urlsafe(18)  # 24 caracteres
 
@@ -367,16 +376,27 @@ def ensure_doctor_account(
             purpose = "reset"
             _event(db, "user.access_reset", tenant.id, "user", user.id)
         token = invitations.issue(db, user, purpose, None)
-        data = InvitationAcceptIn(token=token, password=password)  # validación de la API
+        try:
+            data = InvitationAcceptIn(token=token, password=password)  # validación de la API
+        except ValidationError:
+            # Nunca el mensaje de pydantic: incluye el valor (la contraseña) en input_value
+            db.rollback()
+            raise DemoError("La contraseña no cumple las reglas (12 a 72 bytes)") from None
         invitations.accept(db, data.token, data.password, None)  # hace commit
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        "# Cuenta de médico de PRUEBA (datos sintéticos). Archivo local: nunca lo subas.\n"
-        f"tenant={slug}\ncorreo={email}\ncontrasena={password}\n"
-        f"emitida={datetime.now(UTC).isoformat(timespec='seconds')}\n",
-        encoding="utf-8",
-    )
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "# Cuenta de médico de PRUEBA (datos sintéticos). Archivo local: nunca lo subas.\n"
+            f"tenant={slug}\ncorreo={email}\ncontrasena={password}\n"
+            f"emitida={datetime.now(UTC).isoformat(timespec='seconds')}\n",
+            encoding="utf-8",
+        )
+    except OSError as exc:
+        raise DemoError(
+            f"La contraseña quedó fijada, pero no se pudo guardar el archivo ({type(exc).__name__}"
+            "). Arregla la carpeta y emite otra con --rotate."
+        ) from None
     try:
         path.chmod(0o600)
     except OSError:  # en Windows no aplica

@@ -225,3 +225,31 @@ def test_env_file_se_lee_de_los_argumentos():
     assert seed_demo._env_file_from_argv(["x", "--env-file", "a/.env"]) == seed_demo.Path("a/.env")
     assert seed_demo._env_file_from_argv(["x", "--env-file=b.env"]) == seed_demo.Path("b.env")
     assert seed_demo._env_file_from_argv(["x", "--doctor-account"]) is None
+
+
+def test_contrasena_demasiado_larga_no_se_filtra(credentials_dir, monkeypatch, capsys):
+    """Más de 72 bytes: error claro, SIN el valor, y no se crea nada."""
+    chosen = "ñ" * 40  # 80 bytes en UTF-8
+    monkeypatch.setenv(seed_demo.PASSWORD_ENV, chosen)
+    monkeypatch.setattr(sys, "argv", ["seed_demo", "--doctor-account", "--target", "local"])
+    assert seed_demo.main() == 1
+    out = capsys.readouterr()
+    assert "72 bytes" in out.err
+    assert chosen not in out.err and chosen not in out.out
+
+
+@pytest.mark.parametrize("slug", ["demo-/../x", "demo-Mayus", "demo-a b", "demo-"])
+def test_slug_con_formato_invalido(owner_engine, slug):
+    with pytest.raises(DemoError, match="Slug inválido"):
+        seed_demo.ensure_doctor_account(slug)
+    with pytest.raises(DemoError, match="Slug inválido"):
+        clean_demo(owner_engine, slug)
+
+
+def test_rotate_cierra_la_sesion_abierta(owner_engine, client, credentials_dir):
+    first = seed_demo.ensure_doctor_account("demo-clinica")
+    token = login(client, first.email, first.password).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 200
+    seed_demo.ensure_doctor_account("demo-clinica", rotate=True)
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
