@@ -134,9 +134,15 @@ def test_nivel_de_optimizacion_es_extended(tmp_path):
     hasta 1.4e-3); EXTENDED la cumple en las 780 (ADR 0017). No subirlo sin repetir la prueba."""
     import onnxruntime as ort
 
+    from backend.app.ml.runtime import onnx_session_options
+
+    extended = ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
+    assert onnx_session_options().graph_optimization_level == extended
+    # Y el predictor del servidor usa esas opciones (las mismas que la prueba de equivalencia)
     predictor = predictor_for(tiny_dir(tmp_path))
-    level = predictor._session.get_session_options().graph_optimization_level
-    assert level == ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
+    options = predictor._session.get_session_options()
+    assert options.graph_optimization_level == extended
+    assert options.intra_op_num_threads == 1 and not options.enable_cpu_mem_arena
 
 
 @requires_ort
